@@ -1,0 +1,7 @@
+@import "tailwindcss";
+
+/*
+ * Design tokens land in DESIGN.md / tokens.css once story F-05 (Design
+ * system direction) is approved. Until then this file only wires Tailwind
+ * in — no raw hex values or off-scale sizes belong here (CLAUDE.md).
+ */

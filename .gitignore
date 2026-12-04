@@ -2,12 +2,22 @@
 .DS_Store
 Thumbs.db
 
-# Node (once app code exists)
+# Node
 node_modules/
 .next/
 out/
 dist/
 build/
+next-env.d.ts
+*.tsbuildinfo
+
+# Payload (generated; importMap.js is committed since routes import it directly)
+src/payload-types.ts
+
+# Testing
+/playwright-report/
+/test-results/
+/coverage/
 
 # Env
 .env
