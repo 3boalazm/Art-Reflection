@@ -1,0 +1,75 @@
+import nextCoreWebVitals from "eslint-config-next/core-web-vitals";
+import boundaries from "eslint-plugin-boundaries";
+
+const eslintConfig = [
+  ...nextCoreWebVitals,
+  {
+    ignores: [
+      ".next/**",
+      "node_modules/**",
+      "playwright-report/**",
+      "test-results/**",
+      "src/payload-types.ts",
+    ],
+  },
+  {
+    // Pure domain modules (08 §3): no Next.js, Payload or external SDK
+    // imports. `service.ts`, `queries.ts` and `adapters/**` are exempt —
+    // they are exactly where framework/SDK code is allowed to live.
+    files: ["src/lib/**/*.ts"],
+    ignores: ["src/lib/**/service.ts", "src/lib/**/queries.ts", "src/lib/**/adapters/**"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              group: ["next", "next/*"],
+              message: "Pure src/lib modules may not import Next.js. Put framework code in a route or service.ts.",
+            },
+            {
+              group: ["payload", "payload/*", "@payloadcms/*"],
+              message: "Pure src/lib modules may not import Payload. Put it behind queries.ts or service.ts.",
+            },
+            {
+              group: ["resend", "@upstash/*", "@anthropic-ai/*", "stripe", "@aws-sdk/*"],
+              message: "Pure src/lib modules may not import an SDK directly. Put it behind adapters/.",
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    files: ["src/**/*.{ts,tsx}"],
+    plugins: { boundaries },
+    settings: {
+      "boundaries/elements": [
+        { type: "route", pattern: "src/app/**" },
+        { type: "adapter", pattern: "src/lib/*/adapters/**" },
+        { type: "lib", pattern: "src/lib/**" },
+      ],
+    },
+    rules: {
+      "boundaries/dependencies": [
+        "error",
+        {
+          default: "allow",
+          policies: [
+            {
+              from: { element: { type: "route" } },
+              disallow: [
+                {
+                  to: { element: { type: "adapter" } },
+                  message: "A route may not import an adapter directly — call its service or queries module instead.",
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    },
+  },
+];
+
+export default eslintConfig;

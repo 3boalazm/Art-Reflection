@@ -1,0 +1,91 @@
+import { z } from "zod";
+
+/**
+ * Validated environment access. Import this instead of `process.env` anywhere
+ * in the app. A missing required variable throws at module load time, which
+ * fails the build/boot rather than a later request (08 §13, F-01).
+ *
+ * `NEXT_PUBLIC_*` values are read as literal `process.env.NEXT_PUBLIC_X`
+ * expressions so Next.js can statically inline them into the client bundle;
+ * only those values are publishable (08 §13).
+ */
+
+const serverSchema = z.object({
+  NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
+
+  // Database and Payload — required: the app cannot boot without these.
+  DATABASE_URL: z.string().min(1, "DATABASE_URL is required"),
+  DATABASE_URL_UNPOOLED: z.string().min(1, "DATABASE_URL_UNPOOLED is required"),
+  PAYLOAD_SECRET: z.string().min(1, "PAYLOAD_SECRET is required"),
+
+  // Storage (Cloudflare R2) — wired up when uploads land; optional until then.
+  R2_ACCOUNT_ID: z.string().optional(),
+  R2_ACCESS_KEY_ID: z.string().optional(),
+  R2_SECRET_ACCESS_KEY: z.string().optional(),
+  R2_PUBLIC_BUCKET: z.string().optional(),
+  R2_PRIVATE_BUCKET: z.string().optional(),
+
+  // Payments and shipping — wired up in E07 (checkout).
+  PAYMOB_SECRET_KEY: z.string().optional(),
+  PAYMOB_PUBLIC_KEY: z.string().optional(),
+  PAYMOB_HMAC_SECRET: z.string().optional(),
+  PAYMOB_INTEGRATION_CARD: z.string().optional(),
+  PAYMOB_INTEGRATION_WALLET: z.string().optional(),
+  COURIER_API_KEY: z.string().optional(),
+  COURIER_WEBHOOK_SECRET: z.string().optional(),
+
+  // Email, auth and platform — wired up in E08 (accounts) and E07 (checkout).
+  RESEND_API_KEY: z.string().optional(),
+  EMAIL_FROM: z.string().optional(),
+  BETTER_AUTH_SECRET: z.string().optional(),
+  UPSTASH_REDIS_REST_URL: z.string().optional(),
+  UPSTASH_REDIS_REST_TOKEN: z.string().optional(),
+  CRON_SECRET: z.string().optional(),
+
+  // Monitoring and analytics — connected in F-03.
+  SENTRY_DSN: z.string().optional(),
+  META_CAPI_TOKEN: z.string().optional(),
+
+  // P2 — not used in P1.
+  ANTHROPIC_API_KEY: z.string().optional(),
+  WHATSAPP_TOKEN: z.string().optional(),
+  WHATSAPP_PHONE_NUMBER_ID: z.string().optional(),
+  WHATSAPP_APP_SECRET: z.string().optional(),
+});
+
+const publicSchema = z.object({
+  NEXT_PUBLIC_SITE_URL: z.string().min(1, "NEXT_PUBLIC_SITE_URL is required"),
+  NEXT_PUBLIC_MEDIA_URL: z.string().optional(),
+  NEXT_PUBLIC_SENTRY_DSN: z.string().optional(),
+  NEXT_PUBLIC_POSTHOG_KEY: z.string().optional(),
+  NEXT_PUBLIC_POSTHOG_HOST: z.string().optional(),
+  NEXT_PUBLIC_GA_ID: z.string().optional(),
+  NEXT_PUBLIC_META_PIXEL_ID: z.string().optional(),
+});
+
+function parseOrThrow<T extends z.ZodTypeAny>(schema: T, data: unknown, label: string): z.infer<T> {
+  const result = schema.safeParse(data);
+  if (!result.success) {
+    const issues = result.error.issues.map((issue) => `  - ${issue.path.join(".")}: ${issue.message}`).join("\n");
+    throw new Error(`Invalid ${label} environment variables:\n${issues}`);
+  }
+  return result.data;
+}
+
+export const serverEnv = parseOrThrow(serverSchema, process.env, "server");
+
+// Literal `process.env.NEXT_PUBLIC_*` accesses, required for Next.js's
+// build-time static replacement into the client bundle.
+export const publicEnv = parseOrThrow(
+  publicSchema,
+  {
+    NEXT_PUBLIC_SITE_URL: process.env.NEXT_PUBLIC_SITE_URL,
+    NEXT_PUBLIC_MEDIA_URL: process.env.NEXT_PUBLIC_MEDIA_URL,
+    NEXT_PUBLIC_SENTRY_DSN: process.env.NEXT_PUBLIC_SENTRY_DSN,
+    NEXT_PUBLIC_POSTHOG_KEY: process.env.NEXT_PUBLIC_POSTHOG_KEY,
+    NEXT_PUBLIC_POSTHOG_HOST: process.env.NEXT_PUBLIC_POSTHOG_HOST,
+    NEXT_PUBLIC_GA_ID: process.env.NEXT_PUBLIC_GA_ID,
+    NEXT_PUBLIC_META_PIXEL_ID: process.env.NEXT_PUBLIC_META_PIXEL_ID,
+  },
+  "public",
+);

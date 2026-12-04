@@ -19,15 +19,15 @@ The blueprint in `docs/blueprint/` is the source of truth. Start with its [READM
 
 ## Commands
 
-Planned; story F-01 confirms them. There is no app code yet.
-
 | Task | Command |
 |---|---|
 | Install | `pnpm install` |
 | Dev server | `pnpm dev` |
+| Build · start (production) | `pnpm build` · `pnpm start` |
 | Lint · types · unit tests | `pnpm lint` · `pnpm typecheck` · `pnpm test` |
 | End to end | `pnpm test:e2e` |
 | Migrations · seed | `pnpm payload migrate` · `pnpm db:seed` |
+| Generate Payload types | `pnpm generate:types` |
 
 ## Rules
 
