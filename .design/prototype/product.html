@@ -1,0 +1,1159 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Nile at Dusk — ART Reflection</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300..900&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ground: #F4F2EE;
+    --surface: #FFFFFF;
+    --surface-sunken: #ECE8E1;
+    --ink: #17140F;
+    --ink-muted: #5B5650;
+    --ink-faint: #8C877F;
+    --line: color-mix(in oklab, var(--ink) 10%, transparent);
+    --line-strong: color-mix(in oklab, var(--ink) 22%, transparent);
+    --accent: #B23324;
+    --accent-strong: #8E2419;
+    --accent-ink: #FFF3EF;
+    --dark: #120F0C;
+    --dark-surface: #221D17;
+    --on-dark: #F6F1E8;
+    --on-dark-muted: #B9AFA0;
+
+    --radius-s: 4px;
+    --radius-m: 8px;
+    --radius-l: 20px;
+
+    --space-1: 4px;
+    --space-2: 8px;
+    --space-3: 12px;
+    --space-4: 16px;
+    --space-6: 24px;
+    --space-8: 32px;
+    --space-10: 40px;
+    --space-12: 48px;
+    --space-16: 64px;
+    --space-24: 96px;
+
+    --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+    --font-latin: 'IBM Plex Sans', sans-serif;
+    --font-arabic: 'IBM Plex Sans Arabic', sans-serif;
+    --font-display: 'Fraunces', serif;
+  }
+
+  *{ box-sizing: border-box; }
+  html{ scroll-behavior: smooth; }
+  body{
+    margin:0;
+    background: var(--ground);
+    color: var(--ink);
+    font-family: var(--font-latin);
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+  html[lang="ar"] body{ font-family: var(--font-arabic); letter-spacing: 0; line-height: 1.75; }
+  html[lang="ar"] .font-display{ font-family: var(--font-arabic); font-weight: 700; letter-spacing: 0; font-style: normal; }
+
+  img, svg{ display:block; max-width:100%; }
+  a{ color: inherit; }
+  button{ font-family: inherit; }
+
+  .u-container{ max-width: 1240px; margin-inline: auto; padding-inline: var(--space-6); }
+
+  /* ---------- Film grain ---------- */
+  .grain{
+    position: fixed; inset: 0; z-index: 55; pointer-events: none;
+    opacity: 0.045; mix-blend-mode: overlay;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+
+  /* ---------- Magnetic buttons ---------- */
+  .btn-magnetic{ transition: transform 300ms var(--ease-out), background-color 160ms var(--ease-out), border-color 160ms var(--ease-out); }
+
+  @media (prefers-reduced-motion: reduce){
+    *{ animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+  }
+
+  .reveal{ opacity: 0; transform: translateY(24px); transition: opacity 640ms var(--ease-out), transform 640ms var(--ease-out); }
+  .reveal.is-visible{ opacity: 1; transform: translateY(0); }
+  @media (prefers-reduced-motion: reduce){ .reveal{ opacity:1; transform:none; } }
+
+  /* ---------- Nav (shared with index.html) ---------- */
+  .nav{
+    position: sticky; top: 0; z-index: 40;
+    background: color-mix(in oklab, var(--ground) 88%, transparent);
+    backdrop-filter: blur(10px);
+    border-block-end: 1px solid var(--line);
+  }
+  .nav-row{ display:flex; align-items:center; justify-content: space-between; padding-block: var(--space-4); gap: var(--space-6); }
+  .brand{ font-family: var(--font-display); font-weight:600; font-size: 1.25rem; letter-spacing: -0.01em; text-decoration:none; white-space: nowrap; }
+  html[lang="ar"] .brand{ font-family: var(--font-arabic); font-weight: 700; }
+  .brand b{ color: var(--accent); font-weight: 700; font-style: italic; }
+  html[lang="ar"] .brand b{ font-style: normal; }
+  .nav-links{ display:flex; gap: var(--space-6); list-style:none; margin:0; padding:0; font-size: 0.92rem; color: var(--ink-muted); }
+  .nav-links a{ text-decoration:none; padding-block: var(--space-2); }
+  .nav-links a:hover{ color: var(--ink); }
+  .nav-links a:focus-visible{ outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 2px; }
+  .nav-actions{ display:flex; align-items:center; gap: var(--space-3); }
+
+  .nav-toggle{ display:none; }
+  .nav-menu, .nav-menu-panel{ display:contents; }
+
+  @media (max-width: 760px){
+    .nav-row{ flex-wrap: wrap; }
+    .brand{ order:1; }
+    .nav-toggle{
+      order:2; appearance:none; cursor:pointer;
+      width:44px; height:44px; display:inline-flex; align-items:center; justify-content:center;
+      background: transparent; border: 1px solid var(--line-strong); border-radius: var(--radius-m);
+    }
+    .nav-toggle span{ position:relative; width:18px; height:2px; background:var(--ink); transition: background-color 160ms var(--ease-out); }
+    .nav-toggle span::before, .nav-toggle span::after{
+      content:""; position:absolute; inset-inline-start:0; width:18px; height:2px; background:var(--ink);
+      transition: transform 200ms var(--ease-out), top 200ms var(--ease-out);
+    }
+    .nav-toggle span::before{ top:-6px; }
+    .nav-toggle span::after{ top:6px; }
+    .nav.is-open .nav-toggle span{ background:transparent; }
+    .nav.is-open .nav-toggle span::before{ top:0; transform:rotate(45deg); }
+    .nav.is-open .nav-toggle span::after{ top:0; transform:rotate(-45deg); }
+
+    .nav-menu{
+      order:3; flex-basis:100%;
+      display:grid; grid-template-rows: 0fr;
+      transition: grid-template-rows 240ms var(--ease-out);
+    }
+    .nav.is-open .nav-menu{ grid-template-rows: 1fr; }
+    .nav-menu-panel{ display:block; overflow:hidden; min-height:0; }
+    .nav-links{ flex-direction:column; gap:0; padding-block-start: var(--space-3); }
+    .nav-links a{ display:block; padding-block: var(--space-3); border-block-end: 1px solid var(--line); }
+    .nav-actions{
+      flex-direction:column; align-items:stretch; gap: var(--space-3);
+      padding-block: var(--space-4) var(--space-6);
+    }
+    .nav-actions .lang-toggle{ align-self:flex-start; }
+  }
+  @media (prefers-reduced-motion: reduce){ .nav-menu{ transition:none; } }
+
+  .btn{
+    display:inline-flex; align-items:center; justify-content:center; gap: var(--space-2);
+    padding: var(--space-3) var(--space-6); border-radius: var(--radius-m);
+    font-size: 0.92rem; font-weight: 600; text-decoration:none; border: 1px solid transparent;
+    cursor:pointer; min-height: 48px;
+    transition: transform 160ms var(--ease-out), background-color 160ms var(--ease-out), border-color 160ms var(--ease-out);
+  }
+  .btn:active{ transform: scale(0.97); }
+  .btn:focus-visible{ outline: 2px solid var(--accent); outline-offset: 2px; }
+  .btn:disabled{ opacity: 0.45; cursor: not-allowed; }
+  .btn:disabled:active{ transform:none; }
+  .btn-primary{ background: var(--accent); color: var(--accent-ink); width:100%; }
+  .btn-primary:hover{ background: var(--accent-strong); }
+  .btn-ghost{ background: transparent; border-color: var(--line-strong); color: var(--ink); }
+  .btn-ghost:hover{ background: var(--surface-sunken); }
+  .btn-ghost[aria-pressed="true"]{ background: var(--ink); color: var(--ground); border-color: var(--ink); }
+
+  .lang-toggle{ display:inline-flex; border: 1px solid var(--line-strong); border-radius: var(--radius-m); overflow:hidden; min-height: 44px; }
+  .lang-toggle button{ appearance:none; border:none; background:transparent; color: var(--ink-muted); font-size: 0.85rem; font-weight:600; cursor:pointer; padding-inline: var(--space-4); min-width: 44px; }
+  .lang-toggle button[aria-pressed="true"]{ background: var(--ink); color: var(--ground); }
+  .lang-toggle button:focus-visible{ outline: 2px solid var(--accent); outline-offset: -2px; }
+
+  /* ---------- Breadcrumb ---------- */
+  .crumb{ list-style:none; display:flex; flex-wrap:wrap; gap: var(--space-2); margin: 0; padding: var(--space-6) 0 0; font-size: 0.86rem; color: var(--ink-faint); }
+  .crumb a{ text-decoration:none; color: var(--ink-faint); }
+  .crumb a:hover{ color: var(--ink); }
+  .crumb li:not(:last-child)::after{ content: "/"; margin-inline-start: var(--space-2); color: var(--ink-faint); }
+  html[dir="rtl"] .crumb li:not(:last-child)::after{ content: "\\"; }
+
+  /* ---------- PDP shell ---------- */
+  .pdp{ padding-block: var(--space-8) var(--space-24); }
+  .pdp-shell{ display:grid; grid-template-columns: 7fr 5fr; gap: var(--space-10); align-items:start; margin-block-start: var(--space-6); }
+  @media (max-width: 900px){ .pdp-shell{ grid-template-columns: 1fr; } }
+
+  /* ---------- Media + tabs ---------- */
+  .pdp-tabs{ display:flex; gap: var(--space-2); margin-block-end: var(--space-4); }
+  .tab-btn{
+    border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink-muted);
+    border-radius: 999px; padding: var(--space-2) var(--space-4); font-size: 0.86rem; font-weight:600;
+    cursor:pointer; min-height: 44px; transition: background-color 160ms var(--ease-out), color 160ms var(--ease-out);
+  }
+  .tab-btn[aria-selected="true"]{ background: var(--ink); color: var(--ground); border-color: var(--ink); }
+  .tab-btn:focus-visible{ outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  .pdp-stage{
+    background: var(--surface-sunken); border-radius: var(--radius-l);
+    aspect-ratio: 4/5; display:flex; align-items:center; justify-content:center;
+    padding: var(--space-16);
+  }
+  .frame-outer{
+    --frame-color: #8C5A42; --mount-color: #FFFFFF;
+    background: var(--frame-color); border-radius: 2px; padding: 22px;
+    box-shadow: 0 40px 70px -30px rgba(0,0,0,0.45);
+    transition: background-color 220ms var(--ease-out), padding 220ms var(--ease-out);
+    max-width: 100%;
+  }
+  .frame-outer.is-unframed{ background:transparent; padding:0; box-shadow: 0 20px 40px -24px rgba(0,0,0,0.3); }
+  .frame-mount{ background: var(--mount-color); padding: 26px; transition: background-color 220ms var(--ease-out), padding 220ms var(--ease-out); }
+  .frame-outer.is-unframed .frame-mount{ padding:0; background:transparent; }
+  .frame-outer.no-mount .frame-mount{ padding: 4px; }
+  .frame-art{ width: 260px; max-width: 100%; aspect-ratio: 4/5; object-fit: cover; display: block; }
+
+  /* ---------- Compare: unframed vs framed ----------
+     This is a physical render of the product and, per D14, intentionally
+     does not mirror in RTL: it keeps a fixed left=before / right=after
+     reading regardless of interface direction, like the FramedArtwork
+     stage itself. */
+  .compare{
+    position: relative; border-radius: var(--radius-l); overflow: hidden;
+    background: var(--surface-sunken); aspect-ratio: 4/5; cursor: ew-resize; touch-action: none;
+  }
+  .compare-layer{ position:absolute; inset:0; display:flex; align-items:center; justify-content:center; padding: var(--space-16); }
+  .compare-before{ clip-path: inset(0 50% 0 0); background: var(--surface); padding: var(--space-10); }
+  .compare-before .frame-art{ width: 78%; box-shadow: 0 18px 38px -20px rgba(0,0,0,0.4); }
+  .compare-handle{
+    position:absolute; top:0; bottom:0; left:50%; width:2px;
+    background: color-mix(in oklab, var(--ink) 55%, transparent); transform: translateX(-50%);
+  }
+  .compare-grip{
+    position:absolute; top:50%; left:50%; transform: translate(-50%,-50%);
+    width:44px; height:44px; border-radius:50%; background: var(--surface);
+    display:flex; align-items:center; justify-content:center; font-size:1rem;
+    box-shadow: 0 10px 24px -10px rgba(0,0,0,0.45);
+  }
+  .compare-grip:focus-visible{ outline: 2px solid var(--accent); outline-offset: 2px; }
+  .compare-tag{
+    position:absolute; bottom: var(--space-4); font-size: 0.7rem; letter-spacing: 0.03em; text-transform: uppercase;
+    font-weight: 700; padding: 4px 11px; border-radius: 999px; background: rgba(18,15,12,0.6); color: var(--on-dark);
+  }
+  .compare-tag-before{ left: var(--space-4); }
+  .compare-tag-after{ right: var(--space-4); }
+  .room-stage{
+    background: radial-gradient(130% 130% at 20% 0%, #3A332A 0%, #1B1711 70%);
+    border-radius: var(--radius-l); aspect-ratio: 4/5; display:flex; align-items:center; justify-content:center; color: var(--on-dark-muted); text-align:center; padding: var(--space-8);
+  }
+  .details-stage{ background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-l); padding: var(--space-8); }
+  .details-stage dl{ margin:0; display:grid; grid-template-columns: auto 1fr; gap: var(--space-3) var(--space-6); font-size: 0.95rem; }
+  .details-stage dt{ color: var(--ink-faint); }
+  .details-stage dd{ margin:0; }
+  .panel{ display:none; }
+  .panel.is-active{ display:block; }
+
+  /* ---------- Info column ---------- */
+  .pdp-info{ position: sticky; top: calc(var(--space-16) + var(--space-6)); }
+  @media (max-width: 900px){ .pdp-info{ position:static; } }
+  .pdp-eyebrow{ color: var(--ink-faint); font-size: 0.92rem; margin: 0 0 var(--space-2); }
+  .pdp-title{ font-family: var(--font-display); font-weight: 600; font-style: italic; font-size: clamp(1.9rem, 3.4vw, 2.6rem); line-height: 1.08; margin: 0 0 var(--space-6); letter-spacing: -0.01em; }
+  html[lang="ar"] .pdp-title{ font-family: var(--font-arabic); font-weight:700; font-style:normal; }
+
+  .opt-group{ margin-block-end: var(--space-6); }
+  .opt-label{ font-size: 0.82rem; font-weight:700; text-transform: uppercase; letter-spacing: 0.02em; color: var(--ink-muted); margin: 0 0 var(--space-3); }
+  .seg-row{ display:flex; flex-wrap:wrap; gap: var(--space-2); }
+  .seg-btn{
+    border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink);
+    border-radius: var(--radius-m); padding: var(--space-2) var(--space-4); min-height: 44px;
+    font-size: 0.9rem; font-weight:600; cursor:pointer; text-align:center;
+    transition: border-color 160ms var(--ease-out), background-color 160ms var(--ease-out);
+  }
+  .seg-btn .sub{ display:block; font-size: 0.74rem; font-weight:500; color: var(--ink-faint); font-variant-numeric: tabular-nums; }
+  .seg-btn[aria-pressed="true"]{ border-color: var(--ink); background: var(--ink); color: var(--ground); }
+  .seg-btn[aria-pressed="true"] .sub{ color: var(--on-dark-muted); }
+  .seg-btn:disabled{ opacity: 0.4; cursor:not-allowed; }
+  .seg-btn:focus-visible{ outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  .swatch-row{ display:flex; flex-wrap:wrap; gap: var(--space-3); }
+  .swatch-btn{
+    border: none; background:none; cursor:pointer; display:flex; flex-direction:column; align-items:center; gap: var(--space-2);
+    padding: var(--space-1); border-radius: var(--radius-m);
+  }
+  .swatch-btn:focus-visible{ outline: 2px solid var(--accent); outline-offset: 2px; }
+  .swatch-chip{ width: 34px; height: 34px; border-radius: 50%; border: 2px solid transparent; box-shadow: inset 0 0 0 1px var(--line); }
+  .swatch-btn[aria-pressed="true"] .swatch-chip{ border-color: var(--accent); box-shadow: 0 0 0 2px var(--surface), 0 0 0 3px var(--accent); }
+  .swatch-name{ font-size: 0.74rem; color: var(--ink-muted); }
+  .frame-current{ font-size: 0.92rem; margin: var(--space-3) 0 0; }
+  .frame-current b{ font-weight:700; }
+
+  .mount-hint{ font-size: 0.82rem; color: var(--ink-faint); margin: var(--space-2) 0 0; }
+
+  .final-size{ font-size: 0.95rem; padding-block: var(--space-4); border-block: 1px solid var(--line); margin-block-end: var(--space-6); }
+  .final-size b{ font-variant-numeric: tabular-nums; }
+
+  .price-row{ display:flex; align-items:baseline; gap: var(--space-3); margin-block-end: var(--space-1); }
+  .price-num{ font-family: var(--font-display); font-weight:600; font-style:italic; font-size: 2rem; font-variant-numeric: tabular-nums; }
+  html[lang="ar"] .price-num{ font-family: var(--font-arabic); font-weight:700; font-style:normal; }
+  .lead-time{ color: var(--ink-muted); font-size: 0.9rem; margin: 0 0 var(--space-6); }
+
+  .pdp-actions{ display:flex; gap: var(--space-3); margin-block-end: var(--space-4); }
+  .pdp-actions .btn-primary{ flex: 1 1 auto; }
+
+  .pay-methods{ font-size: 0.82rem; color: var(--ink-faint); margin: 0 0 var(--space-3); }
+  .wa-line{ font-size: 0.88rem; color: var(--ink-muted); margin: 0; }
+
+  .sr-only{ position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; }
+
+  /* ---------- Below the fold: story / pairs well ---------- */
+  .pdp-below{ margin-block-start: var(--space-24); border-block-start: 1px solid var(--line); padding-block-start: var(--space-16); }
+  .below-grid{ display:grid; grid-template-columns: repeat(2, 1fr); gap: var(--space-10); margin-block-end: var(--space-16); }
+  @media (max-width: 760px){ .below-grid{ grid-template-columns: 1fr; } }
+  .below-grid h3{ font-size: 1.05rem; margin: 0 0 var(--space-2); }
+  .below-grid p{ color: var(--ink-muted); font-size: 0.96rem; margin: 0; }
+
+  .pairs-kicker{ font-size: 0.8rem; font-weight:700; color: var(--accent); margin-block-end: var(--space-2); letter-spacing: 0.02em; text-transform: uppercase; }
+  .pairs-head{ display:flex; align-items:baseline; justify-content:space-between; gap: var(--space-4); margin-block-end: var(--space-8); }
+  .pairs-head h2{ font-family: var(--font-display); font-size: clamp(1.6rem, 3vw, 2.2rem); margin:0; font-weight:600; letter-spacing:-0.01em; }
+  html[lang="ar"] .pairs-head h2{ font-family: var(--font-arabic); font-weight:700; }
+  .pairs-head a{ font-size: 0.9rem; font-weight:600; text-decoration:none; color: var(--ink-muted); white-space:nowrap; }
+  .pairs-head a:hover{ color: var(--ink); }
+
+  .pairs-grid{ display:grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-6); }
+  @media (max-width: 760px){ .pairs-grid{ grid-template-columns: 1fr; } }
+  .card{ background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-l); overflow:hidden; text-decoration:none; color: var(--ink); display:block; transition: transform 200ms var(--ease-out), border-color 200ms var(--ease-out); }
+  .card:hover{ transform: translateY(-4px); border-color: var(--line-strong); }
+  .card-media{ aspect-ratio: 4/5; position:relative; overflow:hidden; display:flex; align-items:center; justify-content:center; }
+  .card-media img{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; transition: transform 400ms var(--ease-out); }
+  .card:hover .card-media img{ transform: scale(1.06); }
+  .card-media::after{
+    content:""; position:absolute; inset:0; pointer-events:none;
+    background: linear-gradient(115deg, transparent 35%, rgba(255,255,255,0.4) 50%, transparent 65%);
+    transform: translateX(-120%) skewX(-12deg);
+    transition: transform 700ms var(--ease-out);
+  }
+  .card:hover .card-media::after{ transform: translateX(120%) skewX(-12deg); }
+  @media (prefers-reduced-motion: reduce){ .card-media::after{ display:none; } }
+  .card-body{ padding: var(--space-4) var(--space-4) var(--space-4); }
+  .card-title{ font-weight:700; font-size: 1rem; margin: 0 0 2px; }
+  .card-meta{ color: var(--ink-faint); font-size: 0.85rem; margin: 0; }
+
+  /* ---------- Room ideas ---------- */
+  .rooms-section{ margin-block-start: var(--space-24); background: var(--dark); color: var(--on-dark); padding-block: var(--space-16); border-radius: var(--radius-l); }
+  .rooms-kicker{ font-size: 0.8rem; font-weight:700; color: var(--accent); margin-block-end: var(--space-3); letter-spacing: 0.02em; text-transform: uppercase; }
+  .rooms-title{ font-family: var(--font-display); font-size: clamp(1.8rem, 3.4vw, 2.6rem); margin: 0 0 var(--space-8); font-weight:600; letter-spacing:-0.01em; }
+  html[lang="ar"] .rooms-title{ font-family: var(--font-arabic); font-weight:700; }
+  .room-split{ display:grid; grid-template-columns: 1.3fr 1fr; gap: var(--space-6); }
+  @media (max-width: 760px){ .room-split{ grid-template-columns: 1fr; } }
+  .room-tile{ position:relative; border-radius: var(--radius-l); overflow:hidden; min-height: 360px; display:flex; align-items:flex-end; padding: var(--space-8); transition: transform 220ms var(--ease-out); }
+  .room-tile:hover{ transform: translateY(-4px); }
+  .room-tile.a{ background: radial-gradient(130% 130% at 15% 0%, #3A332A 0%, #1B1711 70%); }
+  .room-tile.b{ background: radial-gradient(130% 130% at 85% 0%, #7A2B22 0%, #231512 70%); min-height: 280px; }
+  .room-tile .room-bg{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; z-index:0; }
+  .room-tile::after{ content:""; position:absolute; inset:0; z-index:1; background: linear-gradient(0deg, rgba(10,8,6,0.68) 0%, rgba(10,8,6,0.08) 45%, rgba(10,8,6,0.3) 100%); }
+  .room-tile .label{ position:relative; z-index:2; font-family: var(--font-display); font-style:italic; color: var(--on-dark); font-weight:500; font-size: 1.5rem; }
+  html[lang="ar"] .room-tile .label{ font-family: var(--font-arabic); font-style:normal; font-weight:700; }
+  .studio-pieces{ display:grid; grid-template-columns: repeat(7, 1fr); gap: var(--space-4); margin-block-start: var(--space-10); }
+  @media (max-width: 960px){ .studio-pieces{ grid-template-columns: repeat(4, 1fr); } }
+  @media (max-width: 560px){ .studio-pieces{ grid-template-columns: repeat(3, 1fr); } }
+  .studio-piece{ aspect-ratio: 4/5; border-radius: var(--radius-m); overflow:hidden; background:#ECE6DA; }
+  .studio-piece img{ width:100%; height:100%; object-fit:cover; display:block; }
+  .rooms-gallery-kicker{ font-size: 0.8rem; font-weight:700; color: var(--accent); margin-block: var(--space-16) var(--space-3); letter-spacing: 0.02em; text-transform: uppercase; }
+  .rooms-gallery{ display:grid; grid-template-columns: repeat(6, 1fr); gap: var(--space-4); }
+  @media (max-width: 960px){ .rooms-gallery{ grid-template-columns: repeat(4, 1fr); } }
+  @media (max-width: 560px){ .rooms-gallery{ grid-template-columns: repeat(3, 1fr); } }
+  .rooms-gallery-media{ aspect-ratio: 4/5; border-radius: var(--radius-m); overflow:hidden; background:#ECE6DA; margin-block-end: var(--space-3); }
+  .rooms-gallery-media img{ width:100%; height:100%; object-fit:cover; display:block; }
+  .rooms-gallery-title{ font-weight:700; font-size: 0.92rem; margin: 0 0 2px; color: var(--on-dark); }
+  .rooms-gallery-meta{ color: var(--on-dark-muted); font-size: 0.8rem; margin:0; }
+
+  /* ---------- Footer (shared) ---------- */
+  footer{ background: var(--dark); color: var(--on-dark-muted); padding-block: var(--space-16) var(--space-10); }
+  .footer-row{ display:flex; justify-content:space-between; flex-wrap:wrap; gap: var(--space-4); align-items:center; font-size: 0.88rem; }
+  .footer-links{ display:flex; gap: var(--space-6); list-style:none; padding:0; margin:0; }
+  .footer-links a{ text-decoration:none; }
+  .footer-links a:hover{ color: var(--on-dark); }
+
+  .note{ font-size: 0.82rem; color: var(--ink-faint); margin-block-start: var(--space-3); }
+  .skip-link{ position:absolute; inset-inline-start: -9999px; top: 0; background: var(--ink); color: var(--ground); padding: var(--space-3) var(--space-4); border-radius: var(--radius-m); z-index: 100; }
+  .skip-link:focus{ inset-inline-start: var(--space-4); top: var(--space-4); }
+</style>
+</head>
+<body>
+
+<a class="skip-link" href="#main" data-i18n="skip">Skip to content</a>
+<div class="grain" aria-hidden="true"></div>
+
+<header class="nav">
+  <div class="u-container nav-row">
+    <a class="brand" href="index.html"><b data-i18n="brandMark">Art</b><span data-i18n="brandRest"> Reflection</span></a>
+    <button type="button" class="nav-toggle" id="nav-toggle" aria-expanded="false" aria-controls="nav-menu" aria-label="Menu" data-i18n-aria-label="navToggleLabel"><span></span></button>
+    <div class="nav-menu" id="nav-menu">
+      <div class="nav-menu-panel">
+        <nav aria-label="Primary">
+          <ul class="nav-links">
+            <li><a href="index.html#shop" data-i18n="navShop">Shop art</a></li>
+            <li><a href="index.html#studio" data-i18n="navStudio">Wall Studio</a></li>
+            <li><a href="index.html#rooms" data-i18n="navRooms">Room ideas</a></li>
+            <li><a href="index.html#about" data-i18n="navAbout">About</a></li>
+          </ul>
+        </nav>
+        <div class="nav-actions">
+          <div class="lang-toggle" role="group" aria-label="Language">
+            <button type="button" id="btn-en" aria-pressed="true">EN</button>
+            <button type="button" id="btn-ar" aria-pressed="false">عربي</button>
+          </div>
+          <a class="btn btn-ghost" href="index.html#shop" data-i18n="navCart">Cart (0)</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+  <div class="u-container">
+    <ul class="crumb">
+      <li><a href="index.html#shop" data-i18n="navShop">Shop art</a></li>
+      <li><a href="index.html#shop" data-i18n="work1Meta2">Landscape</a></li>
+      <li aria-current="page" data-i18n="work1Title">Nile at Dusk</li>
+    </ul>
+  </div>
+
+  <section class="pdp">
+    <div class="u-container">
+      <div class="pdp-shell">
+
+        <div class="pdp-media reveal">
+          <div class="pdp-tabs" role="tablist" aria-label="Product view">
+            <button class="tab-btn" id="tab-framed" role="tab" aria-selected="true" aria-controls="panel-framed" data-i18n="tabFramed">Framed</button>
+            <button class="tab-btn" id="tab-room" role="tab" aria-selected="false" aria-controls="panel-room" data-i18n="tabRoom">In a room</button>
+            <button class="tab-btn" id="tab-details" role="tab" aria-selected="false" aria-controls="panel-details" data-i18n="tabDetails">Details</button>
+          </div>
+
+          <div id="panel-framed" class="panel is-active" role="tabpanel" aria-labelledby="tab-framed">
+            <div class="compare" id="compare-stage">
+              <div class="compare-layer compare-after">
+                <div class="frame-outer" id="frame-outer">
+                  <div class="frame-mount" id="frame-mount">
+                    <img class="frame-art" src="assets/art/nile-at-dusk.webp" width="260" height="325" loading="lazy" data-i18n-alt="work1Alt" alt="Abstract copper-toned landscape of the Nile at dusk">
+                  </div>
+                </div>
+              </div>
+              <div class="compare-layer compare-before" id="compare-before">
+                <img class="frame-art" src="assets/art/nile-at-dusk.webp" width="260" height="325" loading="lazy" data-i18n-alt="work1Alt" alt="Abstract copper-toned landscape of the Nile at dusk">
+              </div>
+              <span class="compare-tag compare-tag-before" data-i18n="comparePrint">Print only</span>
+              <span class="compare-tag compare-tag-after" data-i18n="compareFramed">Framed</span>
+              <div class="compare-handle" id="compare-handle" role="slider" aria-label="Compare unframed print and framed piece" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50" tabindex="0">
+                <span class="compare-grip" aria-hidden="true">↔</span>
+              </div>
+            </div>
+            <p class="note" data-i18n="stageNote">Placeholder artwork and frame rendering for this prototype — drag to compare — the real product page uses the FramedArtwork renderer (05 §5.1) at true scale.</p>
+          </div>
+
+          <div id="panel-room" class="panel" role="tabpanel" aria-labelledby="tab-room" hidden>
+            <div class="room-stage">
+              <p data-i18n="roomStageText">A calibrated room scene would sit here, with this piece shown at its real size against a photographed wall.</p>
+            </div>
+          </div>
+
+          <div id="panel-details" class="panel" role="tabpanel" aria-labelledby="tab-details" hidden>
+            <div class="details-stage">
+              <dl>
+                <dt data-i18n="detPaper">Paper</dt><dd data-i18n="detPaperVal">230gsm matte archival print</dd>
+                <dt data-i18n="detPrint">Print</dt><dd data-i18n="detPrintVal">Giclée, fade-resistant inks</dd>
+                <dt data-i18n="detFrame">Frame</dt><dd data-i18n="detFrameVal">Solid wood or matte aluminium profile</dd>
+                <dt data-i18n="detGlazing">Glazing</dt><dd data-i18n="detGlazingVal">Anti-glare acrylic</dd>
+                <dt data-i18n="detCare">Care</dt><dd data-i18n="detCareVal">Dust with a dry, soft cloth. Keep out of direct sun</dd>
+                <dt data-i18n="detDelivery">Delivery</dt><dd data-i18n="detDeliveryVal">Made to order, boxed flat with corner guards</dd>
+              </dl>
+            </div>
+          </div>
+        </div>
+
+        <div class="pdp-info reveal">
+          <p class="pdp-eyebrow"><span data-i18n="work1Meta">Mona Rashad · Landscape</span></p>
+          <h1 class="pdp-title" data-i18n="work1Title">Nile at Dusk</h1>
+
+          <div class="opt-group">
+            <p class="opt-label" data-i18n="pdpSize">Size</p>
+            <div class="seg-row" id="size-group" role="radiogroup" aria-label="Size">
+              <button class="seg-btn" type="button" data-size="A4" role="radio" aria-checked="false">A4<span class="sub">21 × 29.7 cm</span></button>
+              <button class="seg-btn" type="button" data-size="A3" role="radio" aria-checked="true">A3<span class="sub">29.7 × 42 cm</span></button>
+              <button class="seg-btn" type="button" data-size="A2" role="radio" aria-checked="false">A2<span class="sub">42 × 59.4 cm</span></button>
+            </div>
+          </div>
+
+          <div class="opt-group">
+            <p class="opt-label" data-i18n="pdpFrame">Frame</p>
+            <div class="swatch-row" id="frame-group" role="radiogroup" aria-label="Frame">
+              <button class="swatch-btn" type="button" data-frame="none" role="radio" aria-checked="false"><span class="swatch-chip" style="background:transparent; box-shadow: inset 0 0 0 2px var(--line-strong);"></span><span class="swatch-name" data-i18n="pdpFrameNone">No frame</span></button>
+              <button class="swatch-btn" type="button" data-frame="BLACK" role="radio" aria-checked="false"><span class="swatch-chip" style="background:#1C1A17;"></span><span class="swatch-name" data-i18n="frameBlack">Black</span></button>
+              <button class="swatch-btn" type="button" data-frame="WHITE" role="radio" aria-checked="false"><span class="swatch-chip" style="background:#F4F2EE; box-shadow: inset 0 0 0 1px var(--line-strong);"></span><span class="swatch-name" data-i18n="frameWhite">White</span></button>
+              <button class="swatch-btn" type="button" data-frame="OAK" role="radio" aria-checked="true"><span class="swatch-chip" style="background:#8C5A42;"></span><span class="swatch-name" data-i18n="frameOak">Oak</span></button>
+              <button class="swatch-btn" type="button" data-frame="WALNUT" role="radio" aria-checked="false"><span class="swatch-chip" style="background:#4A2E22;"></span><span class="swatch-name" data-i18n="frameWalnut">Walnut</span></button>
+            </div>
+            <p class="frame-current"><span data-i18n="pdpFrame">Frame</span>: <b id="frame-current-name" data-i18n="frameOak">Oak</b></p>
+          </div>
+
+          <div class="opt-group" id="mount-group-wrap">
+            <p class="opt-label" data-i18n="pdpMount">Mount</p>
+            <div class="seg-row" id="mount-group" role="radiogroup" aria-label="Mount">
+              <button class="seg-btn" type="button" data-mount="none" role="radio" aria-checked="false" data-i18n="pdpMountNone">None</button>
+              <button class="seg-btn" type="button" data-mount="WHITE" role="radio" aria-checked="true" data-i18n="mountWhite">White</button>
+              <button class="seg-btn" type="button" data-mount="CREAM" role="radio" aria-checked="false" data-i18n="mountCream">Cream</button>
+            </div>
+            <p class="mount-hint" id="mount-hint" hidden data-i18n="pdpMountNeedsFrame">A mount needs a frame.</p>
+          </div>
+
+          <p class="final-size" id="final-size-line"><span data-i18n="pdpFinalSize0">Final framed size</span> <b id="final-size-dims">46 × 63.4 cm</b></p>
+
+          <div class="price-row">
+            <span class="price-num"><span id="price-num">1,900</span> <span data-i18n="egp">EGP</span></span>
+          </div>
+          <p class="lead-time" id="lead-time" data-i18n="leadTime">Made to order · ships in 3–5 working days</p>
+
+          <div class="pdp-actions">
+            <button class="btn btn-primary btn-magnetic" type="button" id="btn-add" data-i18n="pdpAdd">Add to cart</button>
+            <button class="btn btn-ghost btn-magnetic" type="button" id="btn-save" aria-pressed="false" data-i18n="pdpSave">Save</button>
+          </div>
+          <p class="pay-methods" data-i18n="payMethods">Cash on delivery · Card · Wallet · InstaPay</p>
+          <p class="wa-line" data-i18n="pdpQuestion">Questions about this piece? Message us on WhatsApp.</p>
+          <p class="sr-only" id="live-region" aria-live="polite"></p>
+        </div>
+
+      </div>
+
+      <div class="pdp-below">
+        <div class="below-grid reveal">
+          <div>
+            <h3 data-i18n="storyTitle">The story</h3>
+            <p data-i18n="storyBody">A view of the Nile caught at the hour the light turns the water copper and the sky violet — painted from a bridge in Maadi over three evenings.</p>
+          </div>
+          <div>
+            <h3 data-i18n="artistTitle">The artist</h3>
+            <p data-i18n="artistBody">Mona Rashad paints Egypt's waterways in oil and gouache, working mostly from life along the Nile and its bridges.</p>
+          </div>
+        </div>
+
+        <div class="pairs reveal">
+          <p class="pairs-kicker" data-i18n="pairsKicker">From the collection</p>
+          <div class="pairs-head">
+            <h2 data-i18n="pairsTitle">Pairs well with</h2>
+            <a href="index.html#shop" data-i18n="pairsAll">Shop all →</a>
+          </div>
+          <div class="pairs-grid">
+            <a class="card" href="index.html#shop">
+              <div class="card-media" style="background:#E3E6DE;">
+                <img src="assets/art/grid-study-no-4.webp" width="400" height="500" loading="lazy" data-i18n-alt="work2Alt" alt="Geometric star tessellation in terracotta, cream and charcoal">
+              </div>
+              <div class="card-body">
+                <p class="card-title" data-i18n="work2Title">Grid Study No. 4</p>
+                <p class="card-meta" data-i18n="work2Meta">Karim Aboudi · Abstract</p>
+              </div>
+            </a>
+            <a class="card" href="index.html#shop">
+              <div class="card-media" style="background:#E6D5CE;">
+                <img src="assets/art/warm-forms.webp" width="400" height="500" loading="lazy" data-i18n-alt="work3Alt" alt="Abstract still life of overlapping warm-toned organic shapes">
+              </div>
+              <div class="card-body">
+                <p class="card-title" data-i18n="work3Title">Warm Forms</p>
+                <p class="card-meta" data-i18n="work3Meta">Laila Hosny · Still life</p>
+              </div>
+            </a>
+            <a class="card" href="index.html#shop">
+              <div class="card-media" style="background:#D9DEE3;">
+                <img src="assets/art/sinai-line.webp" width="400" height="500" loading="lazy" data-i18n-alt="work4Alt" alt="Geometric star medallion pattern in rust, sand and charcoal">
+              </div>
+              <div class="card-body">
+                <p class="card-title" data-i18n="work4Title">Sinai Line</p>
+                <p class="card-meta" data-i18n="work4Meta">Omar Fathy · Landscape</p>
+              </div>
+            </a>
+            <a class="card" href="index.html#shop">
+              <div class="card-media" style="background:#3F4F45;">
+                <img src="assets/art/waterfall-gorge.webp" width="400" height="500" loading="lazy" data-i18n-alt="work13Alt" alt="Tall waterfall falling through a lush mossy forest gorge with soft rising mist">
+              </div>
+              <div class="card-body">
+                <p class="card-title" data-i18n="work13Title">Gorge Falls</p>
+                <p class="card-meta" data-i18n="work13Meta">Tarek Younes · Landscape</p>
+              </div>
+            </a>
+            <a class="card" href="index.html#shop">
+              <div class="card-media" style="background:#E6D9DC;">
+                <img src="assets/art/frozen-lake-birches.webp" width="400" height="500" loading="lazy" data-i18n-alt="work14Alt" alt="Frozen lake at dawn ringed by bare white birch trees under a pale pink sky">
+              </div>
+              <div class="card-body">
+                <p class="card-title" data-i18n="work14Title">Frozen Lake Dawn</p>
+                <p class="card-meta" data-i18n="work14Meta">Dina Metwally · Landscape</p>
+              </div>
+            </a>
+            <a class="card" href="index.html#shop">
+              <div class="card-media" style="background:#5C6B4A;">
+                <img src="assets/art/rice-terraces.webp" width="400" height="500" loading="lazy" data-i18n-alt="work16Alt" alt="Curving green rice terraces cascading down a misty hillside">
+              </div>
+              <div class="card-body">
+                <p class="card-title" data-i18n="work16Title">Terraced Hills</p>
+                <p class="card-meta" data-i18n="work16Meta">Sherif Nabil · Landscape</p>
+              </div>
+            </a>
+            <a class="card" href="index.html#shop">
+              <div class="card-media" style="background:#C9A06B;">
+                <img src="assets/art/stone-bridge.webp" width="400" height="500" loading="lazy" data-i18n-alt="work19Alt" alt="Old stone arch bridge over a quiet river surrounded by golden autumn trees">
+              </div>
+              <div class="card-body">
+                <p class="card-title" data-i18n="work19Title">Stone Bridge Autumn</p>
+                <p class="card-meta" data-i18n="work19Meta">Omar Fathy · Landscape</p>
+              </div>
+            </a>
+            <a class="card" href="index.html#shop">
+              <div class="card-media" style="background:#E9D9DE;">
+                <img src="assets/art/misty-rowboat.webp" width="400" height="500" loading="lazy" data-i18n-alt="work20Alt" alt="Empty wooden rowboat drifting on a calm misty lake at sunrise">
+              </div>
+              <div class="card-body">
+                <p class="card-title" data-i18n="work20Title">Misty Rowboat</p>
+                <p class="card-meta" data-i18n="work20Meta">Mariam Adly · Dreamlike</p>
+              </div>
+            </a>
+            <a class="card" href="index.html#shop">
+              <div class="card-media" style="background:#C97B4A;">
+                <img src="assets/art/sandstone-alley.webp" width="400" height="500" loading="lazy" data-i18n-alt="work21Alt" alt="Narrow sandstone slot canyon in warm ochre tones with a sliver of blue sky above">
+              </div>
+              <div class="card-body">
+                <p class="card-title" data-i18n="work21Title">Sandstone Alley</p>
+                <p class="card-meta" data-i18n="work21Meta">Youssef Badr · Dreamlike</p>
+              </div>
+            </a>
+            <a class="card" href="index.html#shop">
+              <div class="card-media" style="background:#BFE0DD;">
+                <img src="assets/art/alpine-lake.webp" width="400" height="500" loading="lazy" data-i18n-alt="work22Alt" alt="Still turquoise alpine lake perfectly mirroring snow-capped mountains">
+              </div>
+              <div class="card-body">
+                <p class="card-title" data-i18n="work22Title">Alpine Lake</p>
+                <p class="card-meta" data-i18n="work22Meta">Laila Hosny · Landscape</p>
+              </div>
+            </a>
+          </div>
+        </div>
+
+        <section class="rooms-section reveal">
+          <div class="u-container">
+            <p class="rooms-kicker" data-i18n="roomsKicker">See it before you buy it</p>
+            <h2 class="rooms-title" data-i18n="roomsTitle">A wall, not just a print</h2>
+            <div class="room-split">
+              <div class="room-tile a">
+                <img class="room-bg" src="assets/art/waterfall-gorge.webp" width="800" height="600" loading="lazy" data-i18n-alt="work13Alt" alt="Tall waterfall falling through a lush mossy forest gorge with soft rising mist">
+                <span class="label" data-i18n="roomTileA">Living room gallery walls</span>
+              </div>
+              <div class="room-tile b">
+                <img class="room-bg" src="assets/art/sandstone-alley.webp" width="800" height="600" loading="lazy" data-i18n-alt="work21Alt" alt="Narrow sandstone slot canyon in warm ochre tones with a sliver of blue sky above">
+                <span class="label" data-i18n="roomTileB">Entryway statements</span>
+              </div>
+            </div>
+            <p class="rooms-gallery-kicker reveal" data-i18n="roomsGalleryKicker">Every piece, ready for a wall</p>
+            <div class="rooms-gallery reveal">
+              <div class="rooms-gallery-item">
+                <div class="rooms-gallery-media"><img src="assets/art/nile-at-dusk.webp" width="400" height="500" loading="lazy" data-i18n-alt="work1Alt" alt="Abstract copper-toned landscape of the Nile at dusk"></div>
+                <p class="rooms-gallery-title" data-i18n="work1Title">Nile at Dusk</p>
+                <p class="rooms-gallery-meta" data-i18n="work1Meta">Mona Rashad · Landscape</p>
+              </div>
+              <div class="rooms-gallery-item">
+                <div class="rooms-gallery-media"><img src="assets/art/grid-study-no-4.webp" width="400" height="500" loading="lazy" data-i18n-alt="work2Alt" alt="Geometric star tessellation in terracotta, cream and charcoal"></div>
+                <p class="rooms-gallery-title" data-i18n="work2Title">Grid Study No. 4</p>
+                <p class="rooms-gallery-meta" data-i18n="work2Meta">Karim Aboudi · Abstract</p>
+              </div>
+              <div class="rooms-gallery-item">
+                <div class="rooms-gallery-media"><img src="assets/art/warm-forms.webp" width="400" height="500" loading="lazy" data-i18n-alt="work3Alt" alt="Abstract still life of overlapping warm-toned organic shapes"></div>
+                <p class="rooms-gallery-title" data-i18n="work3Title">Warm Forms</p>
+                <p class="rooms-gallery-meta" data-i18n="work3Meta">Laila Hosny · Still life</p>
+              </div>
+              <div class="rooms-gallery-item">
+                <div class="rooms-gallery-media"><img src="assets/art/sinai-line.webp" width="400" height="500" loading="lazy" data-i18n-alt="work4Alt" alt="Geometric star medallion pattern in rust, sand and charcoal"></div>
+                <p class="rooms-gallery-title" data-i18n="work4Title">Sinai Line</p>
+                <p class="rooms-gallery-meta" data-i18n="work4Meta">Omar Fathy · Landscape</p>
+              </div>
+              <div class="rooms-gallery-item">
+                <div class="rooms-gallery-media"><img src="assets/art/windswept-fields.webp" width="400" height="500" loading="lazy" data-i18n-alt="work5Alt" alt="Painterly green hillside of wind-swept grass under drifting clouds"></div>
+                <p class="rooms-gallery-title" data-i18n="work5Title">Windswept Fields</p>
+                <p class="rooms-gallery-meta" data-i18n="work5Meta">Yasmin Adel · Landscape</p>
+              </div>
+              <div class="rooms-gallery-item">
+                <div class="rooms-gallery-media"><img src="assets/art/doorway-to-the-sky.webp" width="400" height="500" loading="lazy" data-i18n-alt="work6Alt" alt="Sunlit arched doorway and empty wooden chair opening onto a sea of clouds"></div>
+                <p class="rooms-gallery-title" data-i18n="work6Title">Doorway to the Sky</p>
+                <p class="rooms-gallery-meta" data-i18n="work6Meta">Tarek Younes · Dreamlike</p>
+              </div>
+              <div class="rooms-gallery-item">
+                <div class="rooms-gallery-media"><img src="assets/art/pine-light.webp" width="400" height="500" loading="lazy" data-i18n-alt="work7Alt" alt="Tall pine forest with low-angle shafts of light through the mist"></div>
+                <p class="rooms-gallery-title" data-i18n="work7Title">Pine Light</p>
+                <p class="rooms-gallery-meta" data-i18n="work7Meta">Nour Seif · Landscape</p>
+              </div>
+              <div class="rooms-gallery-item">
+                <div class="rooms-gallery-media"><img src="assets/art/tree-at-dusk.webp" width="400" height="500" loading="lazy" data-i18n-alt="work8Alt" alt="Solitary glowing tree on a hill against a darkening dusk sky"></div>
+                <p class="rooms-gallery-title" data-i18n="work8Title">Tree at Dusk</p>
+                <p class="rooms-gallery-meta" data-i18n="work8Meta">Hassan Wagdy · Landscape</p>
+              </div>
+              <div class="rooms-gallery-item">
+                <div class="rooms-gallery-media"><img src="assets/art/misty-peaks-dawn.webp" width="400" height="500" loading="lazy" data-i18n-alt="work9Alt" alt="Misty blue mountain ridges at dawn with pink flowering grass in the foreground"></div>
+                <p class="rooms-gallery-title" data-i18n="work9Title">Misty Peaks at Dawn</p>
+                <p class="rooms-gallery-meta" data-i18n="work9Meta">Dina Metwally · Landscape</p>
+              </div>
+              <div class="rooms-gallery-item">
+                <div class="rooms-gallery-media"><img src="assets/art/forest-sunbeams.webp" width="400" height="500" loading="lazy" data-i18n-alt="work10Alt" alt="Dense forest trunks with dramatic sunbeams breaking through the canopy"></div>
+                <p class="rooms-gallery-title" data-i18n="work10Title">Forest Sunbeams</p>
+                <p class="rooms-gallery-meta" data-i18n="work10Meta">Sherif Nabil · Landscape</p>
+              </div>
+              <div class="rooms-gallery-item">
+                <div class="rooms-gallery-media"><img src="assets/art/maple-roofline.webp" width="400" height="500" loading="lazy" data-i18n-alt="work11Alt" alt="Tall red maple tree beside the curved tiled roofline of a quiet pavilion"></div>
+                <p class="rooms-gallery-title" data-i18n="work11Title">Maple by the Roofline</p>
+                <p class="rooms-gallery-meta" data-i18n="work11Meta">Mariam Adly · Landscape</p>
+              </div>
+              <div class="rooms-gallery-item">
+                <div class="rooms-gallery-media"><img src="assets/art/blossom-canyon.webp" width="400" height="500" loading="lazy" data-i18n-alt="work12Alt" alt="Narrow sandstone canyon passage framed by pale pink blossoming branches"></div>
+                <p class="rooms-gallery-title" data-i18n="work12Title">Blossom Canyon</p>
+                <p class="rooms-gallery-meta" data-i18n="work12Meta">Youssef Badr · Dreamlike</p>
+              </div>
+              <div class="rooms-gallery-item">
+                <div class="rooms-gallery-media"><img src="assets/art/waterfall-gorge.webp" width="400" height="500" loading="lazy" data-i18n-alt="work13Alt" alt="Tall waterfall falling through a lush mossy forest gorge with soft rising mist"></div>
+                <p class="rooms-gallery-title" data-i18n="work13Title">Gorge Falls</p>
+                <p class="rooms-gallery-meta" data-i18n="work13Meta">Tarek Younes · Landscape</p>
+              </div>
+              <div class="rooms-gallery-item">
+                <div class="rooms-gallery-media"><img src="assets/art/frozen-lake-birches.webp" width="400" height="500" loading="lazy" data-i18n-alt="work14Alt" alt="Frozen lake at dawn ringed by bare white birch trees under a pale pink sky"></div>
+                <p class="rooms-gallery-title" data-i18n="work14Title">Frozen Lake Dawn</p>
+                <p class="rooms-gallery-meta" data-i18n="work14Meta">Dina Metwally · Landscape</p>
+              </div>
+              <div class="rooms-gallery-item">
+                <div class="rooms-gallery-media"><img src="assets/art/salt-flat.webp" width="400" height="500" loading="lazy" data-i18n-alt="work15Alt" alt="Vast white salt flat stretching to the horizon under a pale pastel sky"></div>
+                <p class="rooms-gallery-title" data-i18n="work15Title">Salt Flat Horizon</p>
+                <p class="rooms-gallery-meta" data-i18n="work15Meta">Nour Seif · Dreamlike</p>
+              </div>
+              <div class="rooms-gallery-item">
+                <div class="rooms-gallery-media"><img src="assets/art/rice-terraces.webp" width="400" height="500" loading="lazy" data-i18n-alt="work16Alt" alt="Curving green rice terraces cascading down a misty hillside"></div>
+                <p class="rooms-gallery-title" data-i18n="work16Title">Terraced Hills</p>
+                <p class="rooms-gallery-meta" data-i18n="work16Meta">Sherif Nabil · Landscape</p>
+              </div>
+              <div class="rooms-gallery-item">
+                <div class="rooms-gallery-media"><img src="assets/art/desert-dune-night.webp" width="400" height="500" loading="lazy" data-i18n-alt="work17Alt" alt="Rolling desert dunes under a starry night sky with a crescent moon"></div>
+                <p class="rooms-gallery-title" data-i18n="work17Title">Dune Under Stars</p>
+                <p class="rooms-gallery-meta" data-i18n="work17Meta">Hassan Wagdy · Dreamlike</p>
+              </div>
+              <div class="rooms-gallery-item">
+                <div class="rooms-gallery-media"><img src="assets/art/wheat-field.webp" width="400" height="500" loading="lazy" data-i18n-alt="work18Alt" alt="Golden wheat field swaying under a wide sky with drifting clouds"></div>
+                <p class="rooms-gallery-title" data-i18n="work18Title">Golden Field</p>
+                <p class="rooms-gallery-meta" data-i18n="work18Meta">Yasmin Adel · Landscape</p>
+              </div>
+              <div class="rooms-gallery-item">
+                <div class="rooms-gallery-media"><img src="assets/art/stone-bridge.webp" width="400" height="500" loading="lazy" data-i18n-alt="work19Alt" alt="Old stone arch bridge over a quiet river surrounded by golden autumn trees"></div>
+                <p class="rooms-gallery-title" data-i18n="work19Title">Stone Bridge Autumn</p>
+                <p class="rooms-gallery-meta" data-i18n="work19Meta">Omar Fathy · Landscape</p>
+              </div>
+              <div class="rooms-gallery-item">
+                <div class="rooms-gallery-media"><img src="assets/art/misty-rowboat.webp" width="400" height="500" loading="lazy" data-i18n-alt="work20Alt" alt="Empty wooden rowboat drifting on a calm misty lake at sunrise"></div>
+                <p class="rooms-gallery-title" data-i18n="work20Title">Misty Rowboat</p>
+                <p class="rooms-gallery-meta" data-i18n="work20Meta">Mariam Adly · Dreamlike</p>
+              </div>
+              <div class="rooms-gallery-item">
+                <div class="rooms-gallery-media"><img src="assets/art/sandstone-alley.webp" width="400" height="500" loading="lazy" data-i18n-alt="work21Alt" alt="Narrow sandstone slot canyon in warm ochre tones with a sliver of blue sky above"></div>
+                <p class="rooms-gallery-title" data-i18n="work21Title">Sandstone Alley</p>
+                <p class="rooms-gallery-meta" data-i18n="work21Meta">Youssef Badr · Dreamlike</p>
+              </div>
+              <div class="rooms-gallery-item">
+                <div class="rooms-gallery-media"><img src="assets/art/alpine-lake.webp" width="400" height="500" loading="lazy" data-i18n-alt="work22Alt" alt="Still turquoise alpine lake perfectly mirroring snow-capped mountains"></div>
+                <p class="rooms-gallery-title" data-i18n="work22Title">Alpine Lake</p>
+                <p class="rooms-gallery-meta" data-i18n="work22Meta">Laila Hosny · Landscape</p>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer id="about">
+  <div class="u-container">
+    <div class="footer-row">
+      <p data-i18n="footerNote">ART Reflection · a design prototype, not a live store.</p>
+      <ul class="footer-links">
+        <li><a href="index.html#shop" data-i18n="footerShop">Shop</a></li>
+        <li><a href="index.html#studio" data-i18n="footerStudio">Wall Studio</a></li>
+        <li><a href="index.html#about" data-i18n="footerContact">Contact</a></li>
+      </ul>
+    </div>
+  </div>
+</footer>
+
+<script>
+(function(){
+  const dict = {
+    en: {
+      skip: "Skip to content",
+      brandMark: "Art", brandRest: " Reflection",
+      navShop: "Shop art", navStudio: "Wall Studio", navRooms: "Room ideas", navAbout: "About", navCart: "Cart (0)", navToggleLabel: "Menu",
+      work1Title: "Nile at Dusk", work1Meta: "Mona Rashad · Landscape", work1Meta2: "Landscape",
+      work2Title: "Grid Study No. 4", work2Meta: "Karim Aboudi · Abstract",
+      work3Title: "Warm Forms", work3Meta: "Laila Hosny · Still life",
+      work4Title: "Sinai Line", work4Meta: "Omar Fathy · Landscape",
+      work5Title: "Windswept Fields", work5Meta: "Yasmin Adel · Landscape",
+      work6Title: "Doorway to the Sky", work6Meta: "Tarek Younes · Dreamlike",
+      work7Title: "Pine Light", work7Meta: "Nour Seif · Landscape",
+      work8Title: "Tree at Dusk", work8Meta: "Hassan Wagdy · Landscape",
+      work9Title: "Misty Peaks at Dawn", work9Meta: "Dina Metwally · Landscape",
+      work10Title: "Forest Sunbeams", work10Meta: "Sherif Nabil · Landscape",
+      work11Title: "Maple by the Roofline", work11Meta: "Mariam Adly · Landscape",
+      work12Title: "Blossom Canyon", work12Meta: "Youssef Badr · Dreamlike",
+      work13Title: "Gorge Falls", work13Meta: "Tarek Younes · Landscape",
+      work14Title: "Frozen Lake Dawn", work14Meta: "Dina Metwally · Landscape",
+      work15Title: "Salt Flat Horizon", work15Meta: "Nour Seif · Dreamlike",
+      work16Title: "Terraced Hills", work16Meta: "Sherif Nabil · Landscape",
+      work17Title: "Dune Under Stars", work17Meta: "Hassan Wagdy · Dreamlike",
+      work18Title: "Golden Field", work18Meta: "Yasmin Adel · Landscape",
+      work19Title: "Stone Bridge Autumn", work19Meta: "Omar Fathy · Landscape",
+      work20Title: "Misty Rowboat", work20Meta: "Mariam Adly · Dreamlike",
+      work21Title: "Sandstone Alley", work21Meta: "Youssef Badr · Dreamlike",
+      work22Title: "Alpine Lake", work22Meta: "Laila Hosny · Landscape",
+      roomsKicker: "See it before you buy it", roomsTitle: "A wall, not just a print",
+      roomsGalleryKicker: "Every piece, ready for a wall",
+      roomTileA: "Living room gallery walls", roomTileB: "Entryway statements",
+      work1Alt: "Abstract copper-toned landscape of the Nile at dusk",
+      work2Alt: "Geometric star tessellation in terracotta, cream and charcoal",
+      work3Alt: "Abstract still life of overlapping warm-toned organic shapes",
+      work4Alt: "Geometric star medallion pattern in rust, sand and charcoal",
+      work5Alt: "Painterly green hillside of wind-swept grass under drifting clouds",
+      work6Alt: "Sunlit arched doorway and empty wooden chair opening onto a sea of clouds",
+      work8Alt: "Solitary glowing tree on a hill against a darkening dusk sky",
+      work10Alt: "Dense forest trunks with dramatic sunbeams breaking through the canopy",
+      work7Alt: "Tall pine forest with low-angle shafts of light through the mist",
+      work9Alt: "Misty blue mountain ridges at dawn with pink flowering grass in the foreground",
+      work11Alt: "Tall red maple tree beside the curved tiled roofline of a quiet pavilion",
+      work12Alt: "Narrow sandstone canyon passage framed by pale pink blossoming branches",
+      work13Alt: "Tall waterfall falling through a lush mossy forest gorge with soft rising mist",
+      work14Alt: "Frozen lake at dawn ringed by bare white birch trees under a pale pink sky",
+      work15Alt: "Vast white salt flat stretching to the horizon under a pale pastel sky",
+      work16Alt: "Curving green rice terraces cascading down a misty hillside",
+      work17Alt: "Rolling desert dunes under a starry night sky with a crescent moon",
+      work18Alt: "Golden wheat field swaying under a wide sky with drifting clouds",
+      work19Alt: "Old stone arch bridge over a quiet river surrounded by golden autumn trees",
+      work20Alt: "Empty wooden rowboat drifting on a calm misty lake at sunrise",
+      work21Alt: "Narrow sandstone slot canyon in warm ochre tones with a sliver of blue sky above",
+      work22Alt: "Still turquoise alpine lake perfectly mirroring snow-capped mountains",
+      tabFramed: "Framed", tabRoom: "In a room", tabDetails: "Details",
+      comparePrint: "Print only", compareFramed: "Framed",
+      stageNote: "Placeholder artwork and frame rendering for this prototype — drag to compare — the real product page uses the FramedArtwork renderer (05 §5.1) at true scale.",
+      roomStageText: "A calibrated room scene would sit here, with this piece shown at its real size against a photographed wall.",
+      detPaper: "Paper", detPaperVal: "230gsm matte archival print",
+      detPrint: "Print", detPrintVal: "Giclée, fade-resistant inks",
+      detFrame: "Frame", detFrameVal: "Solid wood or matte aluminium profile",
+      detGlazing: "Glazing", detGlazingVal: "Anti-glare acrylic",
+      detCare: "Care", detCareVal: "Dust with a dry, soft cloth. Keep out of direct sun",
+      detDelivery: "Delivery", detDeliveryVal: "Made to order, boxed flat with corner guards",
+      pdpSize: "Size", pdpFrame: "Frame", pdpMount: "Mount",
+      pdpFrameNone: "No frame", pdpMountNone: "None",
+      pdpMountNeedsFrame: "A mount needs a frame.",
+      pdpFinalSize0: "Final framed size",
+      pdpAdd: "Add to cart", pdpSave: "Save", pdpSaved: "Saved",
+      pdpQuestion: "Questions about this piece? Message us on WhatsApp.",
+      payMethods: "Cash on delivery · Card · Wallet · InstaPay",
+      egp: "EGP",
+      leadTime: "Made to order · ships in 3–5 working days",
+      frameBlack: "Black", frameWhite: "White", frameOak: "Oak", frameWalnut: "Walnut",
+      mountWhite: "White", mountCream: "Cream",
+      storyTitle: "The story",
+      storyBody: "A view of the Nile caught at the hour the light turns the water copper and the sky violet — painted from a bridge in Maadi over three evenings.",
+      artistTitle: "The artist",
+      artistBody: "Mona Rashad paints Egypt's waterways in oil and gouache, working mostly from life along the Nile and its bridges.",
+      pairsKicker: "From the collection", pairsTitle: "Pairs well with", pairsAll: "Shop all →",
+      footerNote: "ART Reflection · a design prototype, not a live store.",
+      footerShop: "Shop", footerStudio: "Wall Studio", footerContact: "Contact"
+    },
+    ar: {
+      skip: "تخطَّ إلى المحتوى",
+      brandMark: "آرت", brandRest: " ريفلكشن",
+      navShop: "تسوّق الأعمال الفنية", navStudio: "استوديو الحائط", navRooms: "أفكار للغرف", navAbout: "من نحن", navCart: "السلة (0)", navToggleLabel: "القائمة",
+      work1Title: "النيل عند الغروب", work1Meta: "منى رشاد · مناظر طبيعية", work1Meta2: "مناظر طبيعية",
+      work2Title: "دراسة شبكية 4", work2Meta: "كريم أبودي · تجريدي",
+      work3Title: "أشكال دافئة", work3Meta: "ليلى حسني · طبيعة صامتة",
+      work4Title: "خط سيناء", work4Meta: "عمر فتحي · مناظر طبيعية",
+      work5Title: "حقول في مهب الريح", work5Meta: "ياسمين عادل · مناظر طبيعية",
+      work6Title: "باب إلى السماء", work6Meta: "طارق يونس · حالم",
+      work7Title: "ضوء الصنوبر", work7Meta: "نور سيف · مناظر طبيعية",
+      work8Title: "شجرة عند الغسق", work8Meta: "حسن وجدي · مناظر طبيعية",
+      work9Title: "قمم ضبابية عند الفجر", work9Meta: "دينا متولي · مناظر طبيعية",
+      work10Title: "أشعة الغابة", work10Meta: "شريف نبيل · مناظر طبيعية",
+      work11Title: "القيقب عند السقف", work11Meta: "مريم عدلي · مناظر طبيعية",
+      work12Title: "وادي الزهور", work12Meta: "يوسف بدر · حالم",
+      work13Title: "شلال الوادي", work13Meta: "طارق يونس · مناظر طبيعية",
+      work14Title: "بحيرة متجمدة عند الفجر", work14Meta: "دينا متولي · مناظر طبيعية",
+      work15Title: "أفق السبخة الملحية", work15Meta: "نور سيف · حالم",
+      work16Title: "التلال المدرجة", work16Meta: "شريف نبيل · مناظر طبيعية",
+      work17Title: "كثبان تحت النجوم", work17Meta: "حسن وجدي · حالم",
+      work18Title: "الحقل الذهبي", work18Meta: "ياسمين عادل · مناظر طبيعية",
+      work19Title: "جسر الخريف الحجري", work19Meta: "عمر فتحي · مناظر طبيعية",
+      work20Title: "قارب في الضباب", work20Meta: "مريم عدلي · حالم",
+      work21Title: "ممر الحجر الرملي", work21Meta: "يوسف بدر · حالم",
+      work22Title: "البحيرة الجبلية", work22Meta: "ليلى حسني · مناظر طبيعية",
+      roomsGalleryKicker: "كل قطعة، جاهزة لحائطك",
+      roomsKicker: "شوفها قبل ما تشتريها", roomsTitle: "حائط كامل، مش بوستر لوحده",
+      roomTileA: "حوائط جاليري في الصالة", roomTileB: "قطعة واحدة في المدخل",
+      work1Alt: "لوحة تجريدية بألوان نحاسية لمنظر النيل عند الغروب",
+      work2Alt: "نقش هندسي متشابك بألوان طوبية وكريمية وفحمية",
+      work3Alt: "تكوين تجريدي لأشكال عضوية متداخلة بألوان دافئة",
+      work4Alt: "نقش نجمي هندسي بألوان الصدأ والرملي والفحمي",
+      work5Alt: "لوحة تعبيرية لتلال خضراء في مهب الريح تحت سحب متحركة",
+      work6Alt: "باب مقنطر مضيء وكرسي خشبي فارغ يطل على بحر من السحاب",
+      work8Alt: "شجرة منفردة متوهجة فوق تل عند الغسق في سماء داكنة",
+      work10Alt: "جذوع غابة كثيفة تخترقها أشعة شمس درامية عبر الأغصان",
+      work7Alt: "غابة صنوبر شاهقة تخترقها أشعة ضوء مائلة عبر الضباب",
+      work9Alt: "سلاسل جبال زرقاء ضبابية عند الفجر مع أزهار وردية في المقدمة",
+      work11Alt: "شجرة قيقب حمراء شاهقة بجانب سقف قرميدي منحني لمبنى هادئ",
+      work12Alt: "ممر صخري ضيق تؤطره أغصان أزهار وردية فاتحة",
+      work13Alt: "شلال عالٍ يتدفق عبر واد غابي مكسو بالطحالب وسط ضباب خفيف",
+      work14Alt: "بحيرة متجمدة عند الفجر يحيط بها أشجار البتولا البيضاء تحت سماء وردية فاتحة",
+      work15Alt: "سبخة ملحية بيضاء شاسعة تمتد حتى الأفق تحت سماء باستيل فاتحة",
+      work16Alt: "مدرجات أرز خضراء منحنية تنحدر على سفح تل ضبابي",
+      work17Alt: "كثبان صحراوية متموجة تحت سماء مرصعة بالنجوم وهلال مضيء",
+      work18Alt: "حقل قمح ذهبي يتمايل تحت سماء واسعة وسحب متحركة",
+      work19Alt: "جسر حجري قديم فوق نهر هادئ تحيط به أشجار خريفية ذهبية",
+      work20Alt: "قارب تجديف خشبي فارغ يطفو على بحيرة ضبابية هادئة عند الشروق",
+      work21Alt: "ممر صخري رملي ضيق بألوان دافئة وشريط سماء زرقاء من الأعلى",
+      work22Alt: "بحيرة جبلية فيروزية ساكنة تعكس قمم جبال مكسوة بالثلوج",
+      tabFramed: "بالإطار", tabRoom: "في غرفة", tabDetails: "التفاصيل",
+      comparePrint: "الطباعة فقط", compareFramed: "بالإطار",
+      stageNote: "رسم اللوحة والإطار هنا نموذج مؤقت لهذا البروتوتايب — اسحب للمقارنة — الصفحة الحقيقية تستخدم مُصيِّر FramedArtwork (05 §5.1) بالمقاس الحقيقي.",
+      roomStageText: "هنا هيتعرض مشهد غرفة معايَر، واللوحة فيه بحجمها الحقيقي فوق صورة حائط فعلية.",
+      detPaper: "الورق", detPaperVal: "طباعة أرشيفية مطفية 230 جرام",
+      detPrint: "الطباعة", detPrintVal: "جيكليه، أحبار مقاومة للبهتان",
+      detFrame: "الإطار", detFrameVal: "خشب صلب أو بروفايل ألومنيوم مطفي",
+      detGlazing: "الزجاج", detGlazingVal: "أكريليك مضاد للانعكاس",
+      detCare: "العناية", detCareVal: "امسحها بقطعة قماش جافة وناعمة. بعيدًا عن الشمس المباشرة",
+      detDelivery: "التوصيل", detDeliveryVal: "تُصنع حسب الطلب، وتُغلّف مسطّحة بحماية للزوايا",
+      pdpSize: "المقاس", pdpFrame: "الإطار", pdpMount: "الباسبارتو",
+      pdpFrameNone: "بدون إطار", pdpMountNone: "بدون",
+      pdpMountNeedsFrame: "يحتاج الباسبارتو إلى إطار.",
+      pdpFinalSize0: "المقاس النهائي بالإطار",
+      pdpAdd: "أضف إلى السلة", pdpSave: "احفظ", pdpSaved: "محفوظ",
+      pdpQuestion: "لديك سؤال عن هذه القطعة؟ راسلنا على واتساب.",
+      payMethods: "الدفع عند الاستلام · بطاقة · محفظة إلكترونية · إنستاباي",
+      egp: "ج.م",
+      leadTime: "يُصنع حسب الطلب · يُشحن خلال 3–5 أيام عمل",
+      frameBlack: "أسود", frameWhite: "أبيض", frameOak: "بلوط", frameWalnut: "جوز",
+      mountWhite: "أبيض", mountCream: "كريمي",
+      storyTitle: "القصة",
+      storyBody: "منظر للنيل في اللحظة اللي بيتحول فيها الميه لنحاسي والسما لبنفسجي — اتْرسمت من على كوبري في المعادي على مدار ثلاث ليالي.",
+      artistTitle: "الفنانة",
+      artistBody: "منى رشاد بترسم ممرات مصر المائية بالزيت والجواش، وبترسم غالبًا من الطبيعة على النيل وكباريه.",
+      pairsKicker: "من المجموعة", pairsTitle: "تناسب أيضًا", pairsAll: "تصفّح الكل ←",
+      footerNote: "آرت ريفلكشن · نموذج تصميم أولي، مش متجر فعلي.",
+      footerShop: "المتجر", footerStudio: "استوديو الحائط", footerContact: "تواصل"
+    }
+  };
+
+  function applyLocale(locale){
+    const html = document.documentElement;
+    html.lang = locale;
+    html.dir = locale === "ar" ? "rtl" : "ltr";
+    document.querySelectorAll("[data-i18n]").forEach(function(el){
+      const key = el.getAttribute("data-i18n");
+      const value = dict[locale][key];
+      if (value !== undefined) el.textContent = value;
+    });
+    document.querySelectorAll("[data-i18n-alt]").forEach(function(el){
+      const key = el.getAttribute("data-i18n-alt");
+      const value = dict[locale][key];
+      if (value !== undefined) el.setAttribute("alt", value);
+    });
+    document.querySelectorAll("[data-i18n-aria-label]").forEach(function(el){
+      const key = el.getAttribute("data-i18n-aria-label");
+      const value = dict[locale][key];
+      if (value !== undefined) el.setAttribute("aria-label", value);
+    });
+    document.getElementById("btn-en").setAttribute("aria-pressed", String(locale === "en"));
+    document.getElementById("btn-ar").setAttribute("aria-pressed", String(locale === "ar"));
+    updatePrice();
+    try { localStorage.setItem("ar-prototype-locale", locale); } catch(e){}
+  }
+
+  document.getElementById("btn-en").addEventListener("click", function(){ applyLocale("en"); });
+  document.getElementById("btn-ar").addEventListener("click", function(){ applyLocale("ar"); });
+
+  // Mobile nav toggle
+  const navEl = document.querySelector(".nav");
+  const navToggle = document.getElementById("nav-toggle");
+  const navMenu = document.getElementById("nav-menu");
+  function setNavOpen(open){
+    navEl.classList.toggle("is-open", open);
+    navToggle.setAttribute("aria-expanded", String(open));
+  }
+  navToggle.addEventListener("click", function(){ setNavOpen(!navEl.classList.contains("is-open")); });
+  navMenu.querySelectorAll("a").forEach(function(a){ a.addEventListener("click", function(){ setNavOpen(false); }); });
+  document.addEventListener("click", function(e){
+    if (navEl.classList.contains("is-open") && !navEl.contains(e.target)) setNavOpen(false);
+  });
+  document.addEventListener("keydown", function(e){ if (e.key === "Escape") setNavOpen(false); });
+  window.addEventListener("resize", function(){ if (window.innerWidth > 760) setNavOpen(false); });
+
+  let saved = "en";
+  try { saved = localStorage.getItem("ar-prototype-locale") || "en"; } catch(e){}
+
+  // Scroll reveal
+  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const finePointer = window.matchMedia("(pointer: fine)").matches;
+  if (!reduceMotion && "IntersectionObserver" in window){
+    const io = new IntersectionObserver(function(entries){
+      entries.forEach(function(entry){
+        if (entry.isIntersecting){ entry.target.classList.add("is-visible"); io.unobserve(entry.target); }
+      });
+    }, { threshold: 0.1 });
+    document.querySelectorAll(".reveal").forEach(function(el){ io.observe(el); });
+  } else {
+    document.querySelectorAll(".reveal").forEach(function(el){ el.classList.add("is-visible"); });
+  }
+
+  // ---------- Tabs ----------
+  const tabs = [
+    { btn: "tab-framed", panel: "panel-framed" },
+    { btn: "tab-room", panel: "panel-room" },
+    { btn: "tab-details", panel: "panel-details" }
+  ];
+  tabs.forEach(function(t){
+    document.getElementById(t.btn).addEventListener("click", function(){
+      tabs.forEach(function(o){
+        const isActive = o.btn === t.btn;
+        document.getElementById(o.btn).setAttribute("aria-selected", String(isActive));
+        const panel = document.getElementById(o.panel);
+        panel.hidden = !isActive;
+        panel.classList.toggle("is-active", isActive);
+      });
+    });
+  });
+
+  // ---------- Configurator state ----------
+  // Geometry and prices below are the seed values from 06-data-model.md §10 (worked
+  // example + full table) and §13 (pricing seed), reproduced here only to drive this
+  // static prototype's display — not a stand-in for resolveConfiguration() or
+  // src/lib/pricing, which alone are the source of truth in the real app.
+  const FINAL_SIZE = {
+    A4: { none: "21 × 29.7 cm", framed: "25 × 33.7 cm", mounted: "33.7 × 46 cm" },
+    A3: { none: "29.7 × 42 cm", framed: "33.7 × 46 cm", mounted: "46 × 63.4 cm" },
+    A2: { none: "42 × 59.4 cm", framed: "46 × 63.4 cm", mounted: "63.4 × 88.1 cm" }
+  };
+  const PRICE = {
+    A4: { none: 350, bw: 950, bwMount: 1250, ow: 1150, owMount: 1500 },
+    A3: { none: 550, bw: 1300, bwMount: 1650, ow: 1550, owMount: 1900 },
+    A2: { none: 850, bw: 1900, bwMount: 2600, ow: 2300, owMount: 3100 }
+  };
+  const FRAME_COLOR = { BLACK: "#1C1A17", WHITE: "#F4F2EE", OAK: "#8C5A42", WALNUT: "#4A2E22" };
+  const MOUNT_COLOR = { WHITE: "#FFFFFF", CREAM: "#F2E9D8" };
+
+  const state = { size: "A3", frame: "OAK", mount: "WHITE" };
+
+  function setGroup(groupId, attr, value){
+    document.querySelectorAll("#" + groupId + " [data-" + attr + "]").forEach(function(btn){
+      const on = btn.getAttribute("data-" + attr) === value;
+      btn.setAttribute("aria-checked", String(on));
+      if (btn.hasAttribute("aria-pressed")) btn.setAttribute("aria-pressed", String(on));
+    });
+  }
+
+  function priceGroupFor(frame){ return (frame === "BLACK" || frame === "WHITE") ? "bw" : "ow"; }
+
+  function updatePrice(){
+    const framed = state.frame !== "none";
+    const mounted = framed && state.mount !== "none";
+    let priceKey;
+    if (!framed) priceKey = "none";
+    else {
+      const pg = priceGroupFor(state.frame);
+      priceKey = mounted ? (pg + "Mount") : pg;
+    }
+    document.getElementById("price-num").textContent = PRICE[state.size][priceKey].toLocaleString("en-US");
+
+    const sizeKey = !framed ? "none" : (mounted ? "mounted" : "framed");
+    const dims = FINAL_SIZE[state.size][sizeKey];
+    document.getElementById("final-size-dims").textContent = dims;
+    document.getElementById("final-size-line").hidden = !framed;
+
+    // Visual frame/mount stage
+    const outer = document.getElementById("frame-outer");
+    const mountEl = document.getElementById("frame-mount");
+    outer.classList.toggle("is-unframed", !framed);
+    outer.classList.toggle("no-mount", framed && !mounted);
+    if (framed) outer.style.setProperty("--frame-color", FRAME_COLOR[state.frame]);
+    mountEl.style.setProperty("--mount-color", mounted ? MOUNT_COLOR[state.mount] : (framed ? FRAME_COLOR[state.frame] : "transparent"));
+
+    // Mount group disabled without a frame
+    const mountHint = document.getElementById("mount-hint");
+    document.querySelectorAll("#mount-group .seg-btn").forEach(function(btn){
+      const isNone = btn.getAttribute("data-mount") === "none";
+      btn.disabled = !framed && !isNone;
+    });
+    mountHint.hidden = framed;
+
+    const frameLocale = (document.documentElement.lang === "ar") ? dict.ar : dict.en;
+    const frameNameKey = { BLACK: "frameBlack", WHITE: "frameWhite", OAK: "frameOak", WALNUT: "frameWalnut", none: "pdpFrameNone" }[state.frame];
+    document.getElementById("frame-current-name").textContent = frameLocale[frameNameKey];
+  }
+
+  document.querySelectorAll("#size-group .seg-btn").forEach(function(btn){
+    btn.addEventListener("click", function(){ state.size = btn.getAttribute("data-size"); setGroup("size-group", "size", state.size); updatePrice(); });
+  });
+  document.querySelectorAll("#frame-group .swatch-btn").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      state.frame = btn.getAttribute("data-frame");
+      setGroup("frame-group", "frame", state.frame);
+      updatePrice();
+    });
+  });
+  document.querySelectorAll("#mount-group .seg-btn").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      if (btn.disabled) return;
+      state.mount = btn.getAttribute("data-mount");
+      setGroup("mount-group", "mount", state.mount);
+      updatePrice();
+    });
+  });
+
+  document.getElementById("btn-save").addEventListener("click", function(){
+    const pressed = this.getAttribute("aria-pressed") === "true";
+    this.setAttribute("aria-pressed", String(!pressed));
+    const locale = document.documentElement.lang === "ar" ? dict.ar : dict.en;
+    this.textContent = !pressed ? locale.pdpSaved : locale.pdpSave;
+  });
+
+  // ---------- Compare slider: drag/keyboard to reveal unframed vs framed ----------
+  (function setupCompare(){
+    const stage = document.getElementById("compare-stage");
+    const before = document.getElementById("compare-before");
+    const handle = document.getElementById("compare-handle");
+    if (!stage || !before || !handle) return;
+    function setPct(pct){
+      pct = Math.max(0, Math.min(100, pct));
+      before.style.clipPath = "inset(0 " + (100 - pct) + "% 0 0)";
+      handle.style.left = pct + "%";
+      handle.setAttribute("aria-valuenow", String(Math.round(pct)));
+    }
+    function pctFromEvent(e){
+      const rect = stage.getBoundingClientRect();
+      const x = (e.touches ? e.touches[0].clientX : e.clientX) - rect.left;
+      return (x / rect.width) * 100;
+    }
+    let dragging = false;
+    stage.addEventListener("pointerdown", function(e){ dragging = true; setPct(pctFromEvent(e)); });
+    window.addEventListener("pointermove", function(e){ if (dragging) setPct(pctFromEvent(e)); });
+    window.addEventListener("pointerup", function(){ dragging = false; });
+    handle.addEventListener("keydown", function(e){
+      const cur = parseFloat(handle.getAttribute("aria-valuenow")) || 50;
+      if (e.key === "ArrowLeft"){ setPct(cur - 5); e.preventDefault(); }
+      if (e.key === "ArrowRight"){ setPct(cur + 5); e.preventDefault(); }
+    });
+    setPct(50);
+  })();
+
+  // Magnetic buttons: pull slightly toward the pointer (desktop only)
+  if (finePointer && !reduceMotion){
+    document.querySelectorAll(".btn-magnetic").forEach(function(btn){
+      btn.addEventListener("mousemove", function(e){
+        const rect = btn.getBoundingClientRect();
+        const relX = (e.clientX - rect.left) / rect.width - 0.5;
+        const relY = (e.clientY - rect.top) / rect.height - 0.5;
+        btn.style.transform = "translate(" + (relX * 12) + "px," + (relY * 10) + "px)";
+      });
+      btn.addEventListener("mouseleave", function(){ btn.style.transform = ""; });
+    });
+  }
+
+  applyLocale(saved);
+})();
+</script>
+
+</body>
+</html>

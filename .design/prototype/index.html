@@ -1,0 +1,1612 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>ART Reflection — prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300..900&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ground: #F4F2EE;
+    --surface: #FFFFFF;
+    --surface-sunken: #ECE8E1;
+    --ink: #17140F;
+    --ink-muted: #5B5650;
+    --ink-faint: #8C877F;
+    --line: color-mix(in oklab, var(--ink) 10%, transparent);
+    --line-strong: color-mix(in oklab, var(--ink) 22%, transparent);
+    --accent: #B23324;
+    --accent-strong: #8E2419;
+    --accent-ink: #FFF3EF;
+    --dark: #120F0C;
+    --dark-surface: #221D17;
+    --on-dark: #F6F1E8;
+    --on-dark-muted: #B9AFA0;
+
+    --radius-s: 4px;
+    --radius-m: 8px;
+    --radius-l: 20px;
+
+    --space-1: 4px;
+    --space-2: 8px;
+    --space-3: 12px;
+    --space-4: 16px;
+    --space-6: 24px;
+    --space-8: 32px;
+    --space-10: 40px;
+    --space-12: 48px;
+    --space-16: 64px;
+    --space-24: 96px;
+    --space-32: 128px;
+
+    --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+    --font-latin: 'IBM Plex Sans', sans-serif;
+    --font-arabic: 'IBM Plex Sans Arabic', sans-serif;
+    --font-display: 'Fraunces', serif;
+  }
+
+  *{ box-sizing: border-box; }
+  html{ scroll-behavior: smooth; }
+  body{
+    margin:0;
+    background: var(--ground);
+    color: var(--ink);
+    font-family: var(--font-latin);
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+  html[lang="ar"] body{ font-family: var(--font-arabic); letter-spacing: 0; line-height: 1.75; }
+  html[lang="ar"] .font-display{ font-family: var(--font-arabic); font-weight: 700; letter-spacing: 0; font-style: normal; }
+
+  img, svg{ display:block; max-width:100%; }
+  a{ color: inherit; }
+
+  .u-container{ max-width: 1240px; margin-inline: auto; padding-inline: var(--space-6); }
+
+  /* ---------- Film grain ---------- */
+  .grain{
+    position: fixed; inset: 0; z-index: 55; pointer-events: none;
+    opacity: 0.045; mix-blend-mode: overlay;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    *{ animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+  }
+
+  /* ---------- Scroll reveal ---------- */
+  .reveal{ opacity: 0; transform: translateY(28px); transition: opacity 760ms var(--ease-out), transform 760ms var(--ease-out); }
+  .reveal.is-visible{ opacity: 1; transform: translateY(0); }
+  @media (prefers-reduced-motion: reduce){ .reveal{ opacity:1; transform:none; } }
+
+  /* ---------- Scroll progress ---------- */
+  .scroll-progress{
+    position: fixed; inset-block-start: 0; inset-inline-start: 0; height: 2px;
+    background: var(--accent); width: 0%; z-index: 60;
+    transition: width 80ms linear;
+  }
+
+  /* ---------- Cursor badge (pointer: fine only) ---------- */
+  .cursor-badge{
+    position: fixed; top:0; left:0; z-index: 70; pointer-events:none;
+    background: var(--accent); color: var(--accent-ink);
+    font-size: 0.78rem; font-weight:700; letter-spacing: 0.02em; text-transform: uppercase;
+    padding: 8px 16px; border-radius: 999px;
+    opacity: 0; transform: translate(-50%, -50%) scale(0.8);
+    transition: opacity 180ms var(--ease-out), transform 180ms var(--ease-out);
+    white-space: nowrap;
+  }
+  .cursor-badge.is-visible{ opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  @media (pointer: coarse), (prefers-reduced-motion: reduce){ .cursor-badge{ display:none; } }
+
+  /* ---------- Magnetic buttons ---------- */
+  .btn-magnetic{ transition: transform 300ms var(--ease-out), background-color 160ms var(--ease-out), border-color 160ms var(--ease-out); }
+  .btn-magnetic:active{ transition-duration: 100ms; }
+
+  /* ---------- Nav ---------- */
+  .nav{
+    position: sticky; top: 0; z-index: 40;
+    background: color-mix(in oklab, var(--ground) 88%, transparent);
+    backdrop-filter: blur(10px);
+    border-block-end: 1px solid transparent;
+    transition: border-color 220ms var(--ease-out), box-shadow 220ms var(--ease-out);
+  }
+  .nav.is-scrolled{ border-block-end-color: var(--line); box-shadow: 0 12px 24px -20px rgba(0,0,0,0.4); }
+  .nav-row{ display:flex; align-items:center; justify-content: space-between; padding-block: var(--space-4); gap: var(--space-6); }
+  .brand{ font-family: var(--font-display); font-weight:600; font-size: 1.25rem; letter-spacing: -0.01em; text-decoration:none; white-space: nowrap; }
+  html[lang="ar"] .brand{ font-family: var(--font-arabic); font-weight: 700; }
+  .brand b{ color: var(--accent); font-weight: 700; font-style: italic; }
+  html[lang="ar"] .brand b{ font-style: normal; }
+  .nav-links{ display:flex; gap: var(--space-6); list-style:none; margin:0; padding:0; font-size: 0.92rem; color: var(--ink-muted); }
+  .nav-links a{ text-decoration:none; padding-block: var(--space-2); border-block-end: 2px solid transparent; }
+  .nav-links a:hover{ color: var(--ink); }
+  .nav-links a:focus-visible{ outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 2px; }
+  .nav-actions{ display:flex; align-items:center; gap: var(--space-3); }
+
+  .nav-toggle{ display:none; }
+  .nav-menu, .nav-menu-panel{ display:contents; }
+
+  @media (max-width: 760px){
+    .nav-row{ flex-wrap: wrap; }
+    .brand{ order:1; }
+    .nav-toggle{
+      order:2; appearance:none; cursor:pointer;
+      width:44px; height:44px; display:inline-flex; align-items:center; justify-content:center;
+      background: transparent; border: 1px solid var(--line-strong); border-radius: var(--radius-m);
+    }
+    .nav-toggle span{ position:relative; width:18px; height:2px; background:var(--ink); transition: background-color 160ms var(--ease-out); }
+    .nav-toggle span::before, .nav-toggle span::after{
+      content:""; position:absolute; inset-inline-start:0; width:18px; height:2px; background:var(--ink);
+      transition: transform 200ms var(--ease-out), top 200ms var(--ease-out);
+    }
+    .nav-toggle span::before{ top:-6px; }
+    .nav-toggle span::after{ top:6px; }
+    .nav.is-open .nav-toggle span{ background:transparent; }
+    .nav.is-open .nav-toggle span::before{ top:0; transform:rotate(45deg); }
+    .nav.is-open .nav-toggle span::after{ top:0; transform:rotate(-45deg); }
+
+    .nav-menu{
+      order:3; flex-basis:100%;
+      display:grid; grid-template-rows: 0fr;
+      transition: grid-template-rows 240ms var(--ease-out);
+    }
+    .nav.is-open .nav-menu{ grid-template-rows: 1fr; }
+    .nav-menu-panel{ display:block; overflow:hidden; min-height:0; }
+    .nav-links{ flex-direction:column; gap:0; padding-block-start: var(--space-3); }
+    .nav-links a{ display:block; padding-block: var(--space-3); border-block-end: 1px solid var(--line); }
+    .nav-actions{
+      flex-direction:column; align-items:stretch; gap: var(--space-3);
+      padding-block: var(--space-4) var(--space-6);
+    }
+    .nav-actions .lang-toggle{ align-self:flex-start; }
+  }
+  @media (prefers-reduced-motion: reduce){ .nav-menu{ transition:none; } }
+
+  .btn{
+    display:inline-flex; align-items:center; justify-content:center; gap: var(--space-2);
+    padding: var(--space-3) var(--space-6); border-radius: var(--radius-m);
+    font-size: 0.92rem; font-weight: 600; text-decoration:none; border: 1px solid transparent;
+    cursor:pointer; min-height: 48px;
+    transition: transform 160ms var(--ease-out), background-color 160ms var(--ease-out), border-color 160ms var(--ease-out);
+  }
+  .btn:active{ transform: scale(0.97); }
+  .btn:focus-visible{ outline: 2px solid var(--accent); outline-offset: 2px; }
+  .btn-primary{ background: var(--accent); color: var(--accent-ink); }
+  .btn-primary:hover{ background: var(--accent-strong); }
+  .btn-ghost{ background: transparent; border-color: var(--line-strong); color: var(--ink); }
+  .btn-ghost:hover{ background: var(--surface-sunken); }
+  .btn-on-dark{ background: var(--on-dark); color: var(--dark); }
+  .btn-on-dark:hover{ background: color-mix(in oklab, var(--on-dark) 90%, black); }
+  .btn-ghost-dark{ background: transparent; border-color: color-mix(in oklab, var(--on-dark) 30%, transparent); color: var(--on-dark); }
+  .btn-ghost-dark:hover{ background: color-mix(in oklab, var(--on-dark) 12%, transparent); }
+
+  .lang-toggle{ display:inline-flex; border: 1px solid var(--line-strong); border-radius: var(--radius-m); overflow:hidden; min-height: 44px; }
+  .lang-toggle button{ appearance:none; border:none; background:transparent; color: var(--ink-muted); font-family: inherit; font-size: 0.85rem; font-weight:600; cursor:pointer; padding-inline: var(--space-4); min-width: 44px; }
+  .lang-toggle button[aria-pressed="true"]{ background: var(--ink); color: var(--ground); }
+  .lang-toggle button:focus-visible{ outline: 2px solid var(--accent); outline-offset: -2px; }
+
+  /* ---------- Hero: bold, asymmetric, overlapping ---------- */
+  .hero{
+    background: var(--dark); color: var(--on-dark);
+    position: relative; overflow:hidden;
+    min-height: 92vh;
+    display:flex; align-items:center;
+  }
+  .hero::before{
+    content:""; position:absolute; inset:0; pointer-events:none; opacity:0.5;
+    background-image: radial-gradient(1px 1px at 20% 30%, rgba(255,255,255,.08) 1px, transparent 0),
+                       radial-gradient(1px 1px at 70% 70%, rgba(255,255,255,.06) 1px, transparent 0),
+                       radial-gradient(1px 1px at 40% 80%, rgba(255,255,255,.05) 1px, transparent 0);
+    background-size: 180px 180px;
+  }
+  .hero-inner{ position:relative; z-index:1; width:100%; padding-block: var(--space-24) var(--space-16); }
+  .eyebrow{ font-size: 0.82rem; letter-spacing: 0.04em; text-transform: uppercase; color: var(--on-dark-muted); margin-block-end: var(--space-6); display:flex; align-items:center; gap: var(--space-3); }
+  .eyebrow::before{ content:""; width: 28px; height: 1px; background: var(--accent); display:inline-block; }
+
+  .hero-headline{
+    display:grid; grid-template-columns: 1.3fr 0.9fr; align-items:end; gap: var(--space-10);
+    margin-block-end: var(--space-10);
+  }
+  @media (max-width: 900px){ .hero-headline{ grid-template-columns: 1fr; } }
+  .hero h1{
+    font-family: var(--font-display);
+    font-size: clamp(3.2rem, 8.4vw, 7.4rem);
+    line-height: 0.96;
+    font-weight: 600;
+    font-style: italic;
+    letter-spacing: -0.015em;
+    margin: 0;
+    text-wrap: balance;
+  }
+  html[lang="ar"] .hero h1{ font-style: normal; font-weight: 700; letter-spacing: 0; line-height: 1.25; font-size: clamp(2.4rem, 6.6vw, 4.6rem); }
+  .hero h1 em{ color: var(--accent); font-style: inherit; }
+  .hero h1 .word{ display:inline-block; overflow:hidden; vertical-align: top; }
+  .hero h1 .word-inner{ display:inline-block; opacity:0; transform: translateY(100%); filter: blur(6px); animation: word-in 760ms var(--ease-out) forwards; animation-delay: var(--d, 0ms); }
+  @keyframes word-in{ to{ opacity:1; transform: translateY(0); filter: blur(0); } }
+  @media (prefers-reduced-motion: reduce){ .hero h1 .word-inner{ animation:none; opacity:1; transform:none; filter:none; } }
+  .hero-side{ padding-block-end: var(--space-2); }
+  .hero p{ font-size: 1.12rem; color: var(--on-dark-muted); max-width: 40ch; margin: 0 0 var(--space-8); text-wrap: pretty; }
+  .hero-actions{ display:flex; gap: var(--space-4); flex-wrap:wrap; }
+
+  .hero-art-row{
+    display:grid; grid-template-columns: repeat(4, 1fr); gap: var(--space-6);
+    margin-block-start: var(--space-8);
+    perspective: 1200px;
+  }
+  @media (max-width: 760px){ .hero-art-row{ grid-template-columns: repeat(2, 1fr); } }
+  .hero-frame{
+    border-radius: var(--radius-m); overflow:hidden;
+    background: #ECE6DA; padding: 10px;
+    box-shadow: 0 30px 60px -24px rgba(0,0,0,0.6);
+    opacity: 0; transform: translateY(24px);
+    animation: rise 820ms var(--ease-out) forwards;
+    will-change: transform;
+    transition: transform 260ms var(--ease-out);
+  }
+  .hero-frame:nth-child(1){ animation-delay: 80ms; }
+  .hero-frame:nth-child(2){ animation-delay: 200ms; transform: translateY(24px) translateY(18px); }
+  .hero-frame:nth-child(3){ animation-delay: 320ms; }
+  .hero-frame:nth-child(4){ animation-delay: 440ms; }
+  @keyframes rise{ to{ opacity:1; transform: translateY(0); } }
+  @media (prefers-reduced-motion: reduce){ .hero-frame{ animation:none; opacity:1; transform:none; } }
+  .hero-frame .mat{ background:#fff; padding:8px; }
+  .hero-frame .art{ width:100%; aspect-ratio: 4/5; }
+  .hero-frame img.art{ display:block; object-fit:cover; object-position:center; }
+
+  .hero-gallery-kicker{ font-size: 0.8rem; font-weight:700; color: var(--accent); margin-block: var(--space-16) var(--space-3); letter-spacing: 0.02em; text-transform: uppercase; }
+  .hero-gallery{ display:grid; grid-template-columns: repeat(6, 1fr); gap: var(--space-4); }
+  @media (max-width: 960px){ .hero-gallery{ grid-template-columns: repeat(4, 1fr); } }
+  @media (max-width: 560px){ .hero-gallery{ grid-template-columns: repeat(3, 1fr); } }
+  .hero-gallery-media{ aspect-ratio: 4/5; border-radius: var(--radius-m); overflow:hidden; background:#ECE6DA; margin-block-end: var(--space-3); }
+  .hero-gallery-media img{ width:100%; height:100%; object-fit:cover; display:block; }
+  .hero-gallery-title{ font-weight:700; font-size: 0.92rem; margin: 0 0 2px; color: var(--on-dark); }
+  .hero-gallery-meta{ color: var(--on-dark-muted); font-size: 0.8rem; margin:0; }
+
+  /* ---------- Dark-bg detailed gallery (Room ideas) ---------- */
+  .rooms-gallery{ display:grid; grid-template-columns: repeat(6, 1fr); gap: var(--space-4); margin-block-start: var(--space-10); }
+  @media (max-width: 960px){ .rooms-gallery{ grid-template-columns: repeat(4, 1fr); } }
+  @media (max-width: 560px){ .rooms-gallery{ grid-template-columns: repeat(3, 1fr); } }
+  .rooms-gallery-media{ aspect-ratio: 4/5; border-radius: var(--radius-m); overflow:hidden; background:#ECE6DA; margin-block-end: var(--space-3); }
+  .rooms-gallery-media img{ width:100%; height:100%; object-fit:cover; display:block; }
+  .rooms-gallery-title{ font-weight:700; font-size: 0.92rem; margin: 0 0 2px; color: var(--on-dark); }
+  .rooms-gallery-meta{ color: var(--on-dark-muted); font-size: 0.8rem; margin:0; }
+
+  /* ---------- Hero ghost wordmark (behind the framed art) ---------- */
+  .hero-ghost{
+    position:absolute; inset-inline:0; top: 54%; transform: translateY(-50%);
+    font-family: var(--font-display); font-weight: 600; font-style: italic;
+    font-size: clamp(4.5rem, 15vw, 12rem); line-height:1; letter-spacing: -0.02em;
+    color: color-mix(in oklab, var(--on-dark) 6%, transparent);
+    text-align:center; white-space: nowrap; pointer-events:none; user-select:none; z-index:0;
+  }
+  html[lang="ar"] .hero-ghost{ font-family: var(--font-arabic); font-weight: 800; font-style: normal; letter-spacing: 0; }
+  @media (max-width: 760px){ .hero-ghost{ display:none; } }
+
+  /* ---------- Marquee ---------- */
+  .marquee{
+    border-block: 1px solid color-mix(in oklab, var(--on-dark) 16%, transparent);
+    background: var(--dark-surface);
+    overflow:hidden;
+    padding-block: var(--space-4);
+  }
+  .marquee-track{
+    display:flex; gap: var(--space-12); white-space:nowrap;
+    width: max-content;
+    animation: scroll-x 32s linear infinite;
+  }
+  [dir="rtl"] .marquee-track{ animation-direction: reverse; }
+  .marquee:hover .marquee-track{ animation-play-state: paused; }
+  @keyframes scroll-x{ from{ transform: translateX(0); } to{ transform: translateX(-50%); } }
+  @media (prefers-reduced-motion: reduce){ .marquee-track{ animation: none; } }
+  .marquee-item{ color: var(--on-dark-muted); font-size: 0.95rem; display:inline-flex; align-items:center; gap: var(--space-3); }
+  .marquee-item .dot{ width:4px; height:4px; border-radius:50%; background: var(--accent); }
+
+  /* ---------- Section shell ---------- */
+  section{ padding-block: var(--space-24); }
+  .section-dark{ background: var(--dark); color: var(--on-dark); }
+  .section-head{ margin-block-end: var(--space-12); max-width: 60ch; }
+  .section-head.center{ max-width: 48ch; margin-inline:auto; text-align:center; }
+  .kicker{ font-size: 0.8rem; font-weight:700; color: var(--accent); margin-block-end: var(--space-3); letter-spacing: 0.02em; text-transform: uppercase; }
+  h2{ font-family: var(--font-display); font-size: clamp(2rem, 4vw, 3.2rem); line-height:1.08; margin: 0 0 var(--space-4); font-weight:600; letter-spacing: -0.01em; }
+  html[lang="ar"] h2{ font-family: var(--font-arabic); font-weight: 700; letter-spacing:0; line-height:1.3; }
+  .lede{ color: var(--ink-muted); font-size: 1.08rem; }
+  .section-dark .lede{ color: var(--on-dark-muted); }
+
+  /* ---------- Stats ---------- */
+  .stats{ display:grid; grid-template-columns: repeat(4,1fr); gap: var(--space-8); }
+  @media (max-width: 860px){ .stats{ grid-template-columns: repeat(2,1fr); } }
+  .stat{ border-inline-start: 2px solid var(--line-strong); padding-inline-start: var(--space-6); }
+  .stat-num{ font-family: var(--font-display); font-weight:600; font-style:italic; font-size: clamp(2.6rem, 5vw, 4.2rem); line-height:1; font-variant-numeric: tabular-nums; }
+  html[lang="ar"] .stat-num{ font-family: var(--font-arabic); font-weight:700; font-style:normal; }
+  .stat-label{ color: var(--ink-muted); font-size: 0.95rem; margin-block-start: var(--space-2); }
+
+  /* ---------- Steps ---------- */
+  .steps{ display:grid; grid-template-columns: repeat(3,1fr); gap: var(--space-8); margin-block-start: var(--space-16); }
+  @media (max-width: 860px){ .steps{ grid-template-columns:1fr; } }
+  .step{ padding: var(--space-8) var(--space-6); background: var(--surface); border:1px solid var(--line); border-radius: var(--radius-l); transition: transform 200ms var(--ease-out), border-color 200ms var(--ease-out); }
+  .step:hover{ transform: translateY(-4px); border-color: var(--line-strong); }
+  .step-num{ font-family: var(--font-display); font-style:italic; font-size: 1.6rem; color: var(--accent); margin-block-end: var(--space-4); }
+  html[lang="ar"] .step-num{ font-family: var(--font-arabic); font-style:normal; font-weight:700; }
+  .step h3{ font-size: 1.15rem; margin: 0 0 var(--space-2); font-weight:700; }
+  .step p{ color: var(--ink-muted); font-size: 0.96rem; margin:0; }
+
+  /* ---------- Bold statement ---------- */
+  .statement{ background: var(--accent); color: var(--accent-ink); text-align:center; padding-block: var(--space-32); }
+  .statement p{
+    font-family: var(--font-display); font-style: italic; font-weight: 500;
+    font-size: clamp(1.8rem, 4.6vw, 3.6rem); line-height: 1.18; max-width: 20ch; margin-inline:auto;
+    text-wrap: balance;
+  }
+  html[lang="ar"] .statement p{ font-family: var(--font-arabic); font-style: normal; font-weight: 700; line-height:1.5; }
+
+  /* ---------- Catalog ---------- */
+  .catalog-grid{ display:grid; grid-template-columns: repeat(4, 1fr); gap: var(--space-6); perspective: 1400px; }
+  @media (max-width: 960px){ .catalog-grid{ grid-template-columns: repeat(2,1fr); } }
+  @media (max-width: 540px){ .catalog-grid{ grid-template-columns: 1fr; } }
+  a.card{ display:block; text-decoration:none; color: inherit; }
+  .card{
+    background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-l); overflow:hidden;
+    --rx: 0deg; --ry: 0deg; --ty: 0px;
+    transform: translateY(var(--ty)) rotateX(var(--rx)) rotateY(var(--ry));
+    transition: border-color 200ms var(--ease-out), transform 160ms var(--ease-out), box-shadow 200ms var(--ease-out);
+  }
+  .card:hover{ border-color: var(--line-strong); --ty: -6px; box-shadow: 0 24px 40px -28px rgba(0,0,0,0.35); }
+  .card-media{ aspect-ratio: 4/5; position:relative; display:flex; align-items:center; justify-content:center; overflow:hidden; }
+  .card-media svg{ transition: transform 400ms var(--ease-out); }
+  .card:hover .card-media svg{ transform: scale(1.06); }
+  .card-media img{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; transition: transform 400ms var(--ease-out); }
+  .card:hover .card-media img{ transform: scale(1.06); }
+  .card-media::after{
+    content:""; position:absolute; inset:0; pointer-events:none;
+    background: linear-gradient(115deg, transparent 35%, rgba(255,255,255,0.4) 50%, transparent 65%);
+    transform: translateX(-120%) skewX(-12deg);
+    transition: transform 700ms var(--ease-out);
+  }
+  .card:hover .card-media::after{ transform: translateX(120%) skewX(-12deg); }
+  @media (prefers-reduced-motion: reduce){ .card-media::after{ display:none; } }
+  .card-body{ padding: var(--space-4) var(--space-4) var(--space-4); }
+  .card-title{ font-weight:700; font-size: 1rem; margin: 0 0 2px; }
+  .card-meta{ color: var(--ink-faint); font-size: 0.85rem; margin: 0 0 var(--space-3); }
+  .card-price{ font-size: 0.95rem; font-weight:700; }
+  .card-price .num{ font-variant-numeric: tabular-nums; }
+  .card-placeholder-tag{
+    position:absolute; inset-block-start: var(--space-3); inset-inline-start: var(--space-3);
+    font-size: 0.68rem; letter-spacing: 0.03em; text-transform: uppercase;
+    background: color-mix(in oklab, var(--ink) 78%, transparent); color: var(--ground);
+    padding: 3px 9px; border-radius: 999px;
+  }
+  .card-tag-new{
+    position:absolute; inset-block-start: var(--space-3); inset-inline-end: var(--space-3);
+    font-size: 0.68rem; letter-spacing: 0.03em; text-transform: uppercase; font-weight:700;
+    background: var(--accent); color: var(--accent-ink);
+    padding: 3px 10px; border-radius: 999px;
+  }
+
+  /* ---------- Mood/room facet tiles ---------- */
+  .facet-row{ display:grid; grid-template-columns: repeat(6, 1fr); gap: var(--space-4); margin-block-start: var(--space-16); }
+  @media (max-width: 960px){ .facet-row{ grid-template-columns: repeat(3, 1fr); } }
+  @media (max-width: 560px){ .facet-row{ grid-template-columns: repeat(2, 1fr); } }
+  .facet-tile{ text-decoration:none; color: var(--ink); display:block; }
+  .facet-thumb{ aspect-ratio: 1/1; border-radius: var(--radius-l); overflow:hidden; transition: transform 200ms var(--ease-out); background:#ECE6DA; }
+  .facet-thumb img{ width:100%; height:100%; object-fit:cover; display:block; }
+  .facet-tile:hover .facet-thumb{ transform: translateY(-4px) scale(1.02); }
+  .facet-label{
+    display:block; text-align:center; font-size: 0.85rem; font-weight: 700;
+    background: var(--surface); border: 1px solid var(--line); border-radius: 999px;
+    padding: var(--space-2) var(--space-2); margin-block-start: calc(-1 * var(--space-6));
+    margin-inline: var(--space-4); position: relative; box-shadow: 0 10px 20px -12px rgba(0,0,0,0.35);
+  }
+
+  /* ---------- Wall Studio piece preview ---------- */
+  .studio-pieces{ display:grid; grid-template-columns: repeat(7, 1fr); gap: var(--space-4); margin-block-start: var(--space-10); }
+  @media (max-width: 960px){ .studio-pieces{ grid-template-columns: repeat(4, 1fr); } }
+  @media (max-width: 560px){ .studio-pieces{ grid-template-columns: repeat(3, 1fr); } }
+  .studio-gallery{ display:grid; grid-template-columns: repeat(6, 1fr); gap: var(--space-4); margin-block-start: var(--space-10); }
+  @media (max-width: 960px){ .studio-gallery{ grid-template-columns: repeat(3, 1fr); } }
+  @media (max-width: 560px){ .studio-gallery{ grid-template-columns: repeat(2, 1fr); } }
+  .studio-gallery-media{ aspect-ratio: 4/5; border-radius: var(--radius-m); overflow:hidden; background:#ECE6DA; margin-block-end: var(--space-3); }
+  .studio-gallery-media img{ width:100%; height:100%; object-fit:cover; display:block; }
+  .studio-piece{ aspect-ratio: 4/5; border-radius: var(--radius-m); overflow:hidden; background:#ECE6DA; }
+  .studio-piece img{ width:100%; height:100%; object-fit:cover; display:block; }
+
+  /* ---------- Room split ---------- */
+  .room-split{ display:grid; grid-template-columns: 1.3fr 1fr; gap: var(--space-6); }
+  @media (max-width: 760px){ .room-split{ grid-template-columns: 1fr; } }
+  .room-tile{ position:relative; border-radius: var(--radius-l); overflow:hidden; min-height: 420px; display:flex; align-items:flex-end; padding: var(--space-8); transition: transform 220ms var(--ease-out); }
+  .room-tile:hover{ transform: translateY(-4px); }
+  .room-tile.a{ background: radial-gradient(130% 130% at 15% 0%, #3A332A 0%, #1B1711 70%); }
+  .room-tile.b{ background: radial-gradient(130% 130% at 85% 0%, #7A2B22 0%, #231512 70%); min-height: 320px; }
+  .room-tile .room-bg{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; z-index:0; }
+  .room-tile::after{ content:""; position:absolute; inset:0; z-index:1; background: linear-gradient(0deg, rgba(10,8,6,0.68) 0%, rgba(10,8,6,0.08) 45%, rgba(10,8,6,0.3) 100%); }
+  .room-tile .label{ position:relative; z-index:2; font-family: var(--font-display); font-style:italic; color: var(--on-dark); font-weight:500; font-size: 1.5rem; }
+  html[lang="ar"] .room-tile .label{ font-family: var(--font-arabic); font-style:normal; font-weight:700; }
+
+  /* ---------- Footer ---------- */
+  footer{ background: var(--dark); color: var(--on-dark-muted); padding-block: var(--space-16) var(--space-10); }
+  .footer-brand{ font-family: var(--font-display); font-style:italic; font-size: 2.2rem; color: var(--on-dark); margin: 0 0 var(--space-8); }
+  html[lang="ar"] .footer-brand{ font-family: var(--font-arabic); font-style:normal; font-weight:700; }
+  .footer-row{ display:flex; justify-content:space-between; flex-wrap:wrap; gap: var(--space-4); align-items:center; border-block-start: 1px solid color-mix(in oklab, var(--on-dark) 14%, transparent); padding-block-start: var(--space-8); font-size: 0.88rem; }
+  .footer-links{ display:flex; gap: var(--space-6); list-style:none; padding:0; margin:0; }
+  .footer-links a{ text-decoration:none; }
+  .footer-links a:hover{ color: var(--on-dark); }
+  .footer-gallery .kicker{ margin-block-end: 0; }
+  .footer-gallery .studio-pieces{ margin-block-end: var(--space-12); }
+
+  .note{ font-size: 0.82rem; color: var(--ink-faint); margin-block-start: var(--space-3); }
+  .skip-link{ position:absolute; inset-inline-start: -9999px; top: 0; background: var(--ink); color: var(--ground); padding: var(--space-3) var(--space-4); border-radius: var(--radius-m); z-index: 100; }
+  .skip-link:focus{ inset-inline-start: var(--space-4); top: var(--space-4); }
+</style>
+</head>
+<body>
+
+<a class="skip-link" href="#main" data-i18n="skip">Skip to content</a>
+
+<div class="scroll-progress" id="scroll-progress" aria-hidden="true"></div>
+<div class="cursor-badge" id="cursor-badge" aria-hidden="true" data-i18n="cursorView">View</div>
+<div class="grain" aria-hidden="true"></div>
+
+<header class="nav">
+  <div class="u-container nav-row">
+    <a class="brand" href="#"><b data-i18n="brandMark">Art</b><span data-i18n="brandRest"> Reflection</span></a>
+    <button type="button" class="nav-toggle" id="nav-toggle" aria-expanded="false" aria-controls="nav-menu" aria-label="Menu" data-i18n-aria-label="navToggleLabel"><span></span></button>
+    <div class="nav-menu" id="nav-menu">
+      <div class="nav-menu-panel">
+        <nav aria-label="Primary">
+          <ul class="nav-links">
+            <li><a href="#shop" data-i18n="navShop">Shop art</a></li>
+            <li><a href="#studio" data-i18n="navStudio">Wall Studio</a></li>
+            <li><a href="#rooms" data-i18n="navRooms">Room ideas</a></li>
+            <li><a href="#about" data-i18n="navAbout">About</a></li>
+          </ul>
+        </nav>
+        <div class="nav-actions">
+          <div class="lang-toggle" role="group" aria-label="Language">
+            <button type="button" id="btn-en" aria-pressed="true">EN</button>
+            <button type="button" id="btn-ar" aria-pressed="false">عربي</button>
+          </div>
+          <a class="btn btn-ghost" href="#" data-i18n="navCart">Cart (0)</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+
+  <section class="hero">
+    <div class="hero-ghost" aria-hidden="true" data-i18n="heroGhost">Reflection</div>
+    <div class="u-container hero-inner">
+      <p class="eyebrow" data-i18n="heroEyebrow">Framed art, made for Egyptian homes</p>
+      <div class="hero-headline">
+        <h1 class="font-display" data-i18n-html="heroTitle">See it on your wall <em>before</em> it's on your wall.</h1>
+        <div class="hero-side">
+          <p data-i18n="heroBody">Pick a piece, choose its frame and size, and arrange a whole wall at real scale — delivered framed and ready to hang.</p>
+          <div class="hero-actions">
+            <a class="btn btn-on-dark btn-magnetic" href="#studio" data-i18n="heroCta1">Start a wall</a>
+            <a class="btn btn-ghost-dark btn-magnetic" href="#shop" data-i18n="heroCta2">Browse the collection</a>
+          </div>
+        </div>
+      </div>
+      <div class="hero-art-row" aria-hidden="true">
+        <div class="hero-frame"><div class="mat"><img class="art" src="assets/art/doorway-to-the-sky.webp" width="400" height="500" loading="eager" data-i18n-alt="work6Alt" alt="Sunlit arched doorway and empty wooden chair opening onto a sea of clouds"></div></div>
+        <div class="hero-frame"><div class="mat"><img class="art" src="assets/art/forest-sunbeams.webp" width="400" height="500" loading="eager" data-i18n-alt="work10Alt" alt="Dense forest trunks with dramatic sunbeams breaking through the canopy"></div></div>
+        <div class="hero-frame"><div class="mat"><img class="art" src="assets/art/tree-at-dusk.webp" width="400" height="500" loading="eager" data-i18n-alt="work8Alt" alt="Solitary glowing tree on a hill against a darkening dusk sky"></div></div>
+        <div class="hero-frame"><div class="mat"><img class="art" src="assets/art/alpine-lake.webp" width="400" height="500" loading="eager" data-i18n-alt="work22Alt" alt="Still turquoise alpine lake perfectly mirroring snow-capped mountains"></div></div>
+      </div>
+
+      <p class="hero-gallery-kicker reveal" data-i18n="heroGalleryKicker">The whole collection</p>
+      <div class="hero-gallery reveal">
+        <div class="hero-gallery-item">
+          <div class="hero-gallery-media"><img src="assets/art/nile-at-dusk.webp" width="400" height="500" loading="lazy" data-i18n-alt="work1Alt" alt="Abstract copper-toned landscape of the Nile at dusk"></div>
+          <p class="hero-gallery-title" data-i18n="work1Title">Nile at Dusk</p>
+          <p class="hero-gallery-meta" data-i18n="work1Meta">Mona Rashad · Landscape</p>
+        </div>
+        <div class="hero-gallery-item">
+          <div class="hero-gallery-media"><img src="assets/art/grid-study-no-4.webp" width="400" height="500" loading="lazy" data-i18n-alt="work2Alt" alt="Geometric star tessellation in terracotta, cream and charcoal"></div>
+          <p class="hero-gallery-title" data-i18n="work2Title">Grid Study No. 4</p>
+          <p class="hero-gallery-meta" data-i18n="work2Meta">Karim Aboudi · Abstract</p>
+        </div>
+        <div class="hero-gallery-item">
+          <div class="hero-gallery-media"><img src="assets/art/warm-forms.webp" width="400" height="500" loading="lazy" data-i18n-alt="work3Alt" alt="Abstract still life of overlapping warm-toned organic shapes"></div>
+          <p class="hero-gallery-title" data-i18n="work3Title">Warm Forms</p>
+          <p class="hero-gallery-meta" data-i18n="work3Meta">Laila Hosny · Still life</p>
+        </div>
+        <div class="hero-gallery-item">
+          <div class="hero-gallery-media"><img src="assets/art/sinai-line.webp" width="400" height="500" loading="lazy" data-i18n-alt="work4Alt" alt="Geometric star medallion pattern in rust, sand and charcoal"></div>
+          <p class="hero-gallery-title" data-i18n="work4Title">Sinai Line</p>
+          <p class="hero-gallery-meta" data-i18n="work4Meta">Omar Fathy · Landscape</p>
+        </div>
+        <div class="hero-gallery-item">
+          <div class="hero-gallery-media"><img src="assets/art/windswept-fields.webp" width="400" height="500" loading="lazy" data-i18n-alt="work5Alt" alt="Painterly green hillside of wind-swept grass under drifting clouds"></div>
+          <p class="hero-gallery-title" data-i18n="work5Title">Windswept Fields</p>
+          <p class="hero-gallery-meta" data-i18n="work5Meta">Yasmin Adel · Landscape</p>
+        </div>
+        <div class="hero-gallery-item">
+          <div class="hero-gallery-media"><img src="assets/art/pine-light.webp" width="400" height="500" loading="lazy" data-i18n-alt="work7Alt" alt="Tall pine forest with low-angle shafts of light through the mist"></div>
+          <p class="hero-gallery-title" data-i18n="work7Title">Pine Light</p>
+          <p class="hero-gallery-meta" data-i18n="work7Meta">Nour Seif · Landscape</p>
+        </div>
+        <div class="hero-gallery-item">
+          <div class="hero-gallery-media"><img src="assets/art/misty-peaks-dawn.webp" width="400" height="500" loading="lazy" data-i18n-alt="work9Alt" alt="Misty blue mountain ridges at dawn with pink flowering grass in the foreground"></div>
+          <p class="hero-gallery-title" data-i18n="work9Title">Misty Peaks at Dawn</p>
+          <p class="hero-gallery-meta" data-i18n="work9Meta">Dina Metwally · Landscape</p>
+        </div>
+        <div class="hero-gallery-item">
+          <div class="hero-gallery-media"><img src="assets/art/maple-roofline.webp" width="400" height="500" loading="lazy" data-i18n-alt="work11Alt" alt="Tall red maple tree beside the curved tiled roofline of a quiet pavilion"></div>
+          <p class="hero-gallery-title" data-i18n="work11Title">Maple by the Roofline</p>
+          <p class="hero-gallery-meta" data-i18n="work11Meta">Mariam Adly · Landscape</p>
+        </div>
+        <div class="hero-gallery-item">
+          <div class="hero-gallery-media"><img src="assets/art/blossom-canyon.webp" width="400" height="500" loading="lazy" data-i18n-alt="work12Alt" alt="Narrow sandstone canyon passage framed by pale pink blossoming branches"></div>
+          <p class="hero-gallery-title" data-i18n="work12Title">Blossom Canyon</p>
+          <p class="hero-gallery-meta" data-i18n="work12Meta">Youssef Badr · Dreamlike</p>
+        </div>
+        <div class="hero-gallery-item">
+          <div class="hero-gallery-media"><img src="assets/art/waterfall-gorge.webp" width="400" height="500" loading="lazy" data-i18n-alt="work13Alt" alt="Tall waterfall falling through a lush mossy forest gorge with soft rising mist"></div>
+          <p class="hero-gallery-title" data-i18n="work13Title">Gorge Falls</p>
+          <p class="hero-gallery-meta" data-i18n="work13Meta">Tarek Younes · Landscape</p>
+        </div>
+        <div class="hero-gallery-item">
+          <div class="hero-gallery-media"><img src="assets/art/frozen-lake-birches.webp" width="400" height="500" loading="lazy" data-i18n-alt="work14Alt" alt="Frozen lake at dawn ringed by bare white birch trees under a pale pink sky"></div>
+          <p class="hero-gallery-title" data-i18n="work14Title">Frozen Lake Dawn</p>
+          <p class="hero-gallery-meta" data-i18n="work14Meta">Dina Metwally · Landscape</p>
+        </div>
+        <div class="hero-gallery-item">
+          <div class="hero-gallery-media"><img src="assets/art/salt-flat.webp" width="400" height="500" loading="lazy" data-i18n-alt="work15Alt" alt="Vast white salt flat stretching to the horizon under a pale pastel sky"></div>
+          <p class="hero-gallery-title" data-i18n="work15Title">Salt Flat Horizon</p>
+          <p class="hero-gallery-meta" data-i18n="work15Meta">Nour Seif · Dreamlike</p>
+        </div>
+        <div class="hero-gallery-item">
+          <div class="hero-gallery-media"><img src="assets/art/rice-terraces.webp" width="400" height="500" loading="lazy" data-i18n-alt="work16Alt" alt="Curving green rice terraces cascading down a misty hillside"></div>
+          <p class="hero-gallery-title" data-i18n="work16Title">Terraced Hills</p>
+          <p class="hero-gallery-meta" data-i18n="work16Meta">Sherif Nabil · Landscape</p>
+        </div>
+        <div class="hero-gallery-item">
+          <div class="hero-gallery-media"><img src="assets/art/desert-dune-night.webp" width="400" height="500" loading="lazy" data-i18n-alt="work17Alt" alt="Rolling desert dunes under a starry night sky with a crescent moon"></div>
+          <p class="hero-gallery-title" data-i18n="work17Title">Dune Under Stars</p>
+          <p class="hero-gallery-meta" data-i18n="work17Meta">Hassan Wagdy · Dreamlike</p>
+        </div>
+        <div class="hero-gallery-item">
+          <div class="hero-gallery-media"><img src="assets/art/wheat-field.webp" width="400" height="500" loading="lazy" data-i18n-alt="work18Alt" alt="Golden wheat field swaying under a wide sky with drifting clouds"></div>
+          <p class="hero-gallery-title" data-i18n="work18Title">Golden Field</p>
+          <p class="hero-gallery-meta" data-i18n="work18Meta">Yasmin Adel · Landscape</p>
+        </div>
+        <div class="hero-gallery-item">
+          <div class="hero-gallery-media"><img src="assets/art/stone-bridge.webp" width="400" height="500" loading="lazy" data-i18n-alt="work19Alt" alt="Old stone arch bridge over a quiet river surrounded by golden autumn trees"></div>
+          <p class="hero-gallery-title" data-i18n="work19Title">Stone Bridge Autumn</p>
+          <p class="hero-gallery-meta" data-i18n="work19Meta">Omar Fathy · Landscape</p>
+        </div>
+        <div class="hero-gallery-item">
+          <div class="hero-gallery-media"><img src="assets/art/misty-rowboat.webp" width="400" height="500" loading="lazy" data-i18n-alt="work20Alt" alt="Empty wooden rowboat drifting on a calm misty lake at sunrise"></div>
+          <p class="hero-gallery-title" data-i18n="work20Title">Misty Rowboat</p>
+          <p class="hero-gallery-meta" data-i18n="work20Meta">Mariam Adly · Dreamlike</p>
+        </div>
+        <div class="hero-gallery-item">
+          <div class="hero-gallery-media"><img src="assets/art/sandstone-alley.webp" width="400" height="500" loading="lazy" data-i18n-alt="work21Alt" alt="Narrow sandstone slot canyon in warm ochre tones with a sliver of blue sky above"></div>
+          <p class="hero-gallery-title" data-i18n="work21Title">Sandstone Alley</p>
+          <p class="hero-gallery-meta" data-i18n="work21Meta">Youssef Badr · Dreamlike</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="marquee" aria-hidden="true">
+    <div class="marquee-track" id="marquee-track"></div>
+  </div>
+
+  <section id="studio">
+    <div class="u-container">
+      <div class="section-head reveal">
+        <p class="kicker" data-i18n="studioKicker">The Wall Studio</p>
+        <h2 data-i18n="studioTitle">Compose the whole wall, not just one piece</h2>
+        <p class="lede" data-i18n="studioLede">Drag pieces onto a scaled wall, try layout templates, and see the real framed size before you pay for anything.</p>
+      </div>
+
+      <div class="stats reveal">
+        <div class="stat"><div class="stat-num" data-count-to="4">0</div><div class="stat-label" data-i18n="stat1">Frame finishes</div></div>
+        <div class="stat"><div class="stat-num" data-count-to="3">0</div><div class="stat-label" data-i18n="stat2">Real sizes, to scale</div></div>
+        <div class="stat"><div class="stat-num" data-count-to="10">0</div><div class="stat-label" data-i18n="stat3">Ready wall layouts</div></div>
+        <div class="stat"><div class="stat-num" data-count-to="2">0</div><div class="stat-label" data-i18n="stat4">Languages, fully mirrored</div></div>
+      </div>
+
+      <div class="steps">
+        <div class="step reveal">
+          <div class="step-num">01</div>
+          <h3 data-i18n="step1Title">Choose your pieces</h3>
+          <p data-i18n="step1Body">Browse by mood, room or colour, and add the art you love to your wall.</p>
+        </div>
+        <div class="step reveal">
+          <div class="step-num">02</div>
+          <h3 data-i18n="step2Title">Pick frame and size</h3>
+          <p data-i18n="step2Body">Four frame finishes and real sizes, shown to scale against your wall.</p>
+        </div>
+        <div class="step reveal">
+          <div class="step-num">03</div>
+          <h3 data-i18n="step3Title">Arrive ready to hang</h3>
+          <p data-i18n="step3Body">One hanging map with every nail position, mailed with your order.</p>
+        </div>
+      </div>
+
+      <div class="studio-gallery reveal">
+        <div class="studio-gallery-item">
+          <div class="studio-gallery-media"><img src="assets/art/nile-at-dusk.webp" width="400" height="500" loading="lazy" data-i18n-alt="work1Alt" alt="Abstract copper-toned landscape of the Nile at dusk"></div>
+          <p class="card-title" data-i18n="work1Title">Nile at Dusk</p>
+          <p class="card-meta" data-i18n="work1Meta">Mona Rashad · Landscape</p>
+        </div>
+        <div class="studio-gallery-item">
+          <div class="studio-gallery-media"><img src="assets/art/grid-study-no-4.webp" width="400" height="500" loading="lazy" data-i18n-alt="work2Alt" alt="Geometric star tessellation in terracotta, cream and charcoal"></div>
+          <p class="card-title" data-i18n="work2Title">Grid Study No. 4</p>
+          <p class="card-meta" data-i18n="work2Meta">Karim Aboudi · Abstract</p>
+        </div>
+        <div class="studio-gallery-item">
+          <div class="studio-gallery-media"><img src="assets/art/warm-forms.webp" width="400" height="500" loading="lazy" data-i18n-alt="work3Alt" alt="Abstract still life of overlapping warm-toned organic shapes"></div>
+          <p class="card-title" data-i18n="work3Title">Warm Forms</p>
+          <p class="card-meta" data-i18n="work3Meta">Laila Hosny · Still life</p>
+        </div>
+        <div class="studio-gallery-item">
+          <div class="studio-gallery-media"><img src="assets/art/sinai-line.webp" width="400" height="500" loading="lazy" data-i18n-alt="work4Alt" alt="Geometric star medallion pattern in rust, sand and charcoal"></div>
+          <p class="card-title" data-i18n="work4Title">Sinai Line</p>
+          <p class="card-meta" data-i18n="work4Meta">Omar Fathy · Landscape</p>
+        </div>
+        <div class="studio-gallery-item">
+          <div class="studio-gallery-media"><img src="assets/art/windswept-fields.webp" width="400" height="500" loading="lazy" data-i18n-alt="work5Alt" alt="Painterly green hillside of wind-swept grass under drifting clouds"></div>
+          <p class="card-title" data-i18n="work5Title">Windswept Fields</p>
+          <p class="card-meta" data-i18n="work5Meta">Yasmin Adel · Landscape</p>
+        </div>
+        <div class="studio-gallery-item">
+          <div class="studio-gallery-media"><img src="assets/art/doorway-to-the-sky.webp" width="400" height="500" loading="lazy" data-i18n-alt="work6Alt" alt="Sunlit arched doorway and empty wooden chair opening onto a sea of clouds"></div>
+          <p class="card-title" data-i18n="work6Title">Doorway to the Sky</p>
+          <p class="card-meta" data-i18n="work6Meta">Tarek Younes · Dreamlike</p>
+        </div>
+        <div class="studio-gallery-item">
+          <div class="studio-gallery-media"><img src="assets/art/pine-light.webp" width="400" height="500" loading="lazy" data-i18n-alt="work7Alt" alt="Tall pine forest with low-angle shafts of light through the mist"></div>
+          <p class="card-title" data-i18n="work7Title">Pine Light</p>
+          <p class="card-meta" data-i18n="work7Meta">Nour Seif · Landscape</p>
+        </div>
+        <div class="studio-gallery-item">
+          <div class="studio-gallery-media"><img src="assets/art/tree-at-dusk.webp" width="400" height="500" loading="lazy" data-i18n-alt="work8Alt" alt="Solitary glowing tree on a hill against a darkening dusk sky"></div>
+          <p class="card-title" data-i18n="work8Title">Tree at Dusk</p>
+          <p class="card-meta" data-i18n="work8Meta">Hassan Wagdy · Landscape</p>
+        </div>
+        <div class="studio-gallery-item">
+          <div class="studio-gallery-media"><img src="assets/art/misty-peaks-dawn.webp" width="400" height="500" loading="lazy" data-i18n-alt="work9Alt" alt="Misty blue mountain ridges at dawn with pink flowering grass in the foreground"></div>
+          <p class="card-title" data-i18n="work9Title">Misty Peaks at Dawn</p>
+          <p class="card-meta" data-i18n="work9Meta">Dina Metwally · Landscape</p>
+        </div>
+        <div class="studio-gallery-item">
+          <div class="studio-gallery-media"><img src="assets/art/forest-sunbeams.webp" width="400" height="500" loading="lazy" data-i18n-alt="work10Alt" alt="Dense forest trunks with dramatic sunbeams breaking through the canopy"></div>
+          <p class="card-title" data-i18n="work10Title">Forest Sunbeams</p>
+          <p class="card-meta" data-i18n="work10Meta">Sherif Nabil · Landscape</p>
+        </div>
+        <div class="studio-gallery-item">
+          <div class="studio-gallery-media"><img src="assets/art/maple-roofline.webp" width="400" height="500" loading="lazy" data-i18n-alt="work11Alt" alt="Tall red maple tree beside the curved tiled roofline of a quiet pavilion"></div>
+          <p class="card-title" data-i18n="work11Title">Maple by the Roofline</p>
+          <p class="card-meta" data-i18n="work11Meta">Mariam Adly · Landscape</p>
+        </div>
+        <div class="studio-gallery-item">
+          <div class="studio-gallery-media"><img src="assets/art/blossom-canyon.webp" width="400" height="500" loading="lazy" data-i18n-alt="work12Alt" alt="Narrow sandstone canyon passage framed by pale pink blossoming branches"></div>
+          <p class="card-title" data-i18n="work12Title">Blossom Canyon</p>
+          <p class="card-meta" data-i18n="work12Meta">Youssef Badr · Dreamlike</p>
+        </div>
+        <div class="studio-gallery-item">
+          <div class="studio-gallery-media"><img src="assets/art/waterfall-gorge.webp" width="400" height="500" loading="lazy" data-i18n-alt="work13Alt" alt="Tall waterfall falling through a lush mossy forest gorge with soft rising mist"></div>
+          <p class="card-title" data-i18n="work13Title">Gorge Falls</p>
+          <p class="card-meta" data-i18n="work13Meta">Tarek Younes · Landscape</p>
+        </div>
+        <div class="studio-gallery-item">
+          <div class="studio-gallery-media"><img src="assets/art/frozen-lake-birches.webp" width="400" height="500" loading="lazy" data-i18n-alt="work14Alt" alt="Frozen lake at dawn ringed by bare white birch trees under a pale pink sky"></div>
+          <p class="card-title" data-i18n="work14Title">Frozen Lake Dawn</p>
+          <p class="card-meta" data-i18n="work14Meta">Dina Metwally · Landscape</p>
+        </div>
+        <div class="studio-gallery-item">
+          <div class="studio-gallery-media"><img src="assets/art/salt-flat.webp" width="400" height="500" loading="lazy" data-i18n-alt="work15Alt" alt="Vast white salt flat stretching to the horizon under a pale pastel sky"></div>
+          <p class="card-title" data-i18n="work15Title">Salt Flat Horizon</p>
+          <p class="card-meta" data-i18n="work15Meta">Nour Seif · Dreamlike</p>
+        </div>
+        <div class="studio-gallery-item">
+          <div class="studio-gallery-media"><img src="assets/art/rice-terraces.webp" width="400" height="500" loading="lazy" data-i18n-alt="work16Alt" alt="Curving green rice terraces cascading down a misty hillside"></div>
+          <p class="card-title" data-i18n="work16Title">Terraced Hills</p>
+          <p class="card-meta" data-i18n="work16Meta">Sherif Nabil · Landscape</p>
+        </div>
+        <div class="studio-gallery-item">
+          <div class="studio-gallery-media"><img src="assets/art/desert-dune-night.webp" width="400" height="500" loading="lazy" data-i18n-alt="work17Alt" alt="Rolling desert dunes under a starry night sky with a crescent moon"></div>
+          <p class="card-title" data-i18n="work17Title">Dune Under Stars</p>
+          <p class="card-meta" data-i18n="work17Meta">Hassan Wagdy · Dreamlike</p>
+        </div>
+        <div class="studio-gallery-item">
+          <div class="studio-gallery-media"><img src="assets/art/wheat-field.webp" width="400" height="500" loading="lazy" data-i18n-alt="work18Alt" alt="Golden wheat field swaying under a wide sky with drifting clouds"></div>
+          <p class="card-title" data-i18n="work18Title">Golden Field</p>
+          <p class="card-meta" data-i18n="work18Meta">Yasmin Adel · Landscape</p>
+        </div>
+        <div class="studio-gallery-item">
+          <div class="studio-gallery-media"><img src="assets/art/stone-bridge.webp" width="400" height="500" loading="lazy" data-i18n-alt="work19Alt" alt="Old stone arch bridge over a quiet river surrounded by golden autumn trees"></div>
+          <p class="card-title" data-i18n="work19Title">Stone Bridge Autumn</p>
+          <p class="card-meta" data-i18n="work19Meta">Omar Fathy · Landscape</p>
+        </div>
+        <div class="studio-gallery-item">
+          <div class="studio-gallery-media"><img src="assets/art/misty-rowboat.webp" width="400" height="500" loading="lazy" data-i18n-alt="work20Alt" alt="Empty wooden rowboat drifting on a calm misty lake at sunrise"></div>
+          <p class="card-title" data-i18n="work20Title">Misty Rowboat</p>
+          <p class="card-meta" data-i18n="work20Meta">Mariam Adly · Dreamlike</p>
+        </div>
+        <div class="studio-gallery-item">
+          <div class="studio-gallery-media"><img src="assets/art/sandstone-alley.webp" width="400" height="500" loading="lazy" data-i18n-alt="work21Alt" alt="Narrow sandstone slot canyon in warm ochre tones with a sliver of blue sky above"></div>
+          <p class="card-title" data-i18n="work21Title">Sandstone Alley</p>
+          <p class="card-meta" data-i18n="work21Meta">Youssef Badr · Dreamlike</p>
+        </div>
+        <div class="studio-gallery-item">
+          <div class="studio-gallery-media"><img src="assets/art/alpine-lake.webp" width="400" height="500" loading="lazy" data-i18n-alt="work22Alt" alt="Still turquoise alpine lake perfectly mirroring snow-capped mountains"></div>
+          <p class="card-title" data-i18n="work22Title">Alpine Lake</p>
+          <p class="card-meta" data-i18n="work22Meta">Laila Hosny · Landscape</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="statement">
+    <div class="u-container reveal">
+      <p data-i18n="statement">This isn't decoration. It's the room, finished.</p>
+    </div>
+  </section>
+
+  <section id="shop">
+    <div class="u-container">
+      <div class="section-head reveal">
+        <p class="kicker" data-i18n="shopKicker">Curated this season</p>
+        <h2 data-i18n="shopTitle">From the collection</h2>
+      </div>
+      <div class="catalog-grid reveal">
+
+        <a class="card" href="product.html">
+          <div class="card-media" style="background:#EADFCB;">
+            <span class="card-placeholder-tag" data-i18n="placeholder">Placeholder</span>
+            <span class="card-tag-new" data-i18n="tagNew">New</span>
+            <img src="assets/art/nile-at-dusk.webp" width="400" height="500" loading="lazy" data-i18n-alt="work1Alt" alt="Abstract copper-toned landscape of the Nile at dusk">
+          </div>
+          <div class="card-body">
+            <p class="card-title" data-i18n="work1Title">Nile at Dusk</p>
+            <p class="card-meta" data-i18n="work1Meta">Mona Rashad · Landscape</p>
+            <p class="card-price"><span data-i18n="fromWord">From</span> <span class="num">950</span> <span data-i18n="egp">EGP</span></p>
+          </div>
+        </a>
+
+        <div class="card">
+          <div class="card-media" style="background:#E3E6DE;">
+            <span class="card-placeholder-tag" data-i18n="placeholder">Placeholder</span>
+            <img src="assets/art/grid-study-no-4.webp" width="400" height="500" loading="lazy" data-i18n-alt="work2Alt" alt="Geometric star tessellation in terracotta, cream and charcoal">
+          </div>
+          <div class="card-body">
+            <p class="card-title" data-i18n="work2Title">Grid Study No. 4</p>
+            <p class="card-meta" data-i18n="work2Meta">Karim Aboudi · Abstract</p>
+            <p class="card-price"><span data-i18n="fromWord">From</span> <span class="num">1,250</span> <span data-i18n="egp">EGP</span></p>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-media" style="background:#E6D5CE;">
+            <span class="card-placeholder-tag" data-i18n="placeholder">Placeholder</span>
+            <img src="assets/art/warm-forms.webp" width="400" height="500" loading="lazy" data-i18n-alt="work3Alt" alt="Abstract still life of overlapping warm-toned organic shapes">
+          </div>
+          <div class="card-body">
+            <p class="card-title" data-i18n="work3Title">Warm Forms</p>
+            <p class="card-meta" data-i18n="work3Meta">Laila Hosny · Still life</p>
+            <p class="card-price"><span data-i18n="fromWord">From</span> <span class="num">980</span> <span data-i18n="egp">EGP</span></p>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-media" style="background:#D9DEE3;">
+            <span class="card-placeholder-tag" data-i18n="placeholder">Placeholder</span>
+            <img src="assets/art/sinai-line.webp" width="400" height="500" loading="lazy" data-i18n-alt="work4Alt" alt="Geometric star medallion pattern in rust, sand and charcoal">
+          </div>
+          <div class="card-body">
+            <p class="card-title" data-i18n="work4Title">Sinai Line</p>
+            <p class="card-meta" data-i18n="work4Meta">Omar Fathy · Landscape</p>
+            <p class="card-price"><span data-i18n="fromWord">From</span> <span class="num">1,100</span> <span data-i18n="egp">EGP</span></p>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-media" style="background:#DCE3D6;">
+            <span class="card-placeholder-tag" data-i18n="placeholder">Placeholder</span>
+            <span class="card-tag-new" data-i18n="tagNew">New</span>
+            <img src="assets/art/windswept-fields.webp" width="400" height="500" loading="lazy" data-i18n-alt="work5Alt" alt="Painterly green hillside of wind-swept grass under drifting clouds">
+          </div>
+          <div class="card-body">
+            <p class="card-title" data-i18n="work5Title">Windswept Fields</p>
+            <p class="card-meta" data-i18n="work5Meta">Yasmin Adel · Landscape</p>
+            <p class="card-price"><span data-i18n="fromWord">From</span> <span class="num">1,050</span> <span data-i18n="egp">EGP</span></p>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-media" style="background:#E8DCC2;">
+            <span class="card-placeholder-tag" data-i18n="placeholder">Placeholder</span>
+            <span class="card-tag-new" data-i18n="tagNew">New</span>
+            <img src="assets/art/doorway-to-the-sky.webp" width="400" height="500" loading="lazy" data-i18n-alt="work6Alt" alt="Sunlit arched doorway and empty wooden chair opening onto a sea of clouds">
+          </div>
+          <div class="card-body">
+            <p class="card-title" data-i18n="work6Title">Doorway to the Sky</p>
+            <p class="card-meta" data-i18n="work6Meta">Tarek Younes · Dreamlike</p>
+            <p class="card-price"><span data-i18n="fromWord">From</span> <span class="num">1,400</span> <span data-i18n="egp">EGP</span></p>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-media" style="background:#2E3630;">
+            <span class="card-placeholder-tag" data-i18n="placeholder">Placeholder</span>
+            <span class="card-tag-new" data-i18n="tagNew">New</span>
+            <img src="assets/art/pine-light.webp" width="400" height="500" loading="lazy" data-i18n-alt="work7Alt" alt="Tall pine forest with low-angle shafts of light through the mist">
+          </div>
+          <div class="card-body">
+            <p class="card-title" data-i18n="work7Title">Pine Light</p>
+            <p class="card-meta" data-i18n="work7Meta">Nour Seif · Landscape</p>
+            <p class="card-price"><span data-i18n="fromWord">From</span> <span class="num">990</span> <span data-i18n="egp">EGP</span></p>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-media" style="background:#1F2A3D;">
+            <span class="card-placeholder-tag" data-i18n="placeholder">Placeholder</span>
+            <span class="card-tag-new" data-i18n="tagNew">New</span>
+            <img src="assets/art/tree-at-dusk.webp" width="400" height="500" loading="lazy" data-i18n-alt="work8Alt" alt="Solitary glowing tree on a hill against a darkening dusk sky">
+          </div>
+          <div class="card-body">
+            <p class="card-title" data-i18n="work8Title">Tree at Dusk</p>
+            <p class="card-meta" data-i18n="work8Meta">Hassan Wagdy · Landscape</p>
+            <p class="card-price"><span data-i18n="fromWord">From</span> <span class="num">1,150</span> <span data-i18n="egp">EGP</span></p>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-media" style="background:#D7DEE6;">
+            <span class="card-placeholder-tag" data-i18n="placeholder">Placeholder</span>
+            <span class="card-tag-new" data-i18n="tagNew">New</span>
+            <img src="assets/art/misty-peaks-dawn.webp" width="400" height="500" loading="lazy" data-i18n-alt="work9Alt" alt="Misty blue mountain ridges at dawn with pink flowering grass in the foreground">
+          </div>
+          <div class="card-body">
+            <p class="card-title" data-i18n="work9Title">Misty Peaks at Dawn</p>
+            <p class="card-meta" data-i18n="work9Meta">Dina Metwally · Landscape</p>
+            <p class="card-price"><span data-i18n="fromWord">From</span> <span class="num">1,300</span> <span data-i18n="egp">EGP</span></p>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-media" style="background:#283324;">
+            <span class="card-placeholder-tag" data-i18n="placeholder">Placeholder</span>
+            <span class="card-tag-new" data-i18n="tagNew">New</span>
+            <img src="assets/art/forest-sunbeams.webp" width="400" height="500" loading="lazy" data-i18n-alt="work10Alt" alt="Dense forest trunks with dramatic sunbeams breaking through the canopy">
+          </div>
+          <div class="card-body">
+            <p class="card-title" data-i18n="work10Title">Forest Sunbeams</p>
+            <p class="card-meta" data-i18n="work10Meta">Sherif Nabil · Landscape</p>
+            <p class="card-price"><span data-i18n="fromWord">From</span> <span class="num">1,020</span> <span data-i18n="egp">EGP</span></p>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-media" style="background:#E2DCD2;">
+            <span class="card-placeholder-tag" data-i18n="placeholder">Placeholder</span>
+            <span class="card-tag-new" data-i18n="tagNew">New</span>
+            <img src="assets/art/maple-roofline.webp" width="400" height="500" loading="lazy" data-i18n-alt="work11Alt" alt="Tall red maple tree beside the curved tiled roofline of a quiet pavilion">
+          </div>
+          <div class="card-body">
+            <p class="card-title" data-i18n="work11Title">Maple by the Roofline</p>
+            <p class="card-meta" data-i18n="work11Meta">Mariam Adly · Landscape</p>
+            <p class="card-price"><span data-i18n="fromWord">From</span> <span class="num">1,180</span> <span data-i18n="egp">EGP</span></p>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-media" style="background:#D8C9A3;">
+            <span class="card-placeholder-tag" data-i18n="placeholder">Placeholder</span>
+            <span class="card-tag-new" data-i18n="tagNew">New</span>
+            <img src="assets/art/blossom-canyon.webp" width="400" height="500" loading="lazy" data-i18n-alt="work12Alt" alt="Narrow sandstone canyon passage framed by pale pink blossoming branches">
+          </div>
+          <div class="card-body">
+            <p class="card-title" data-i18n="work12Title">Blossom Canyon</p>
+            <p class="card-meta" data-i18n="work12Meta">Youssef Badr · Dreamlike</p>
+            <p class="card-price"><span data-i18n="fromWord">From</span> <span class="num">1,250</span> <span data-i18n="egp">EGP</span></p>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-media" style="background:#3F4F45;">
+            <span class="card-placeholder-tag" data-i18n="placeholder">Placeholder</span>
+            <span class="card-tag-new" data-i18n="tagNew">New</span>
+            <img src="assets/art/waterfall-gorge.webp" width="400" height="500" loading="lazy" data-i18n-alt="work13Alt" alt="Tall waterfall falling through a lush mossy forest gorge with soft rising mist">
+          </div>
+          <div class="card-body">
+            <p class="card-title" data-i18n="work13Title">Gorge Falls</p>
+            <p class="card-meta" data-i18n="work13Meta">Tarek Younes · Landscape</p>
+            <p class="card-price"><span data-i18n="fromWord">From</span> <span class="num">1,320</span> <span data-i18n="egp">EGP</span></p>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-media" style="background:#E6D9DC;">
+            <span class="card-placeholder-tag" data-i18n="placeholder">Placeholder</span>
+            <span class="card-tag-new" data-i18n="tagNew">New</span>
+            <img src="assets/art/frozen-lake-birches.webp" width="400" height="500" loading="lazy" data-i18n-alt="work14Alt" alt="Frozen lake at dawn ringed by bare white birch trees under a pale pink sky">
+          </div>
+          <div class="card-body">
+            <p class="card-title" data-i18n="work14Title">Frozen Lake Dawn</p>
+            <p class="card-meta" data-i18n="work14Meta">Dina Metwally · Landscape</p>
+            <p class="card-price"><span data-i18n="fromWord">From</span> <span class="num">1,150</span> <span data-i18n="egp">EGP</span></p>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-media" style="background:#EDEAE2;">
+            <span class="card-placeholder-tag" data-i18n="placeholder">Placeholder</span>
+            <span class="card-tag-new" data-i18n="tagNew">New</span>
+            <img src="assets/art/salt-flat.webp" width="400" height="500" loading="lazy" data-i18n-alt="work15Alt" alt="Vast white salt flat stretching to the horizon under a pale pastel sky">
+          </div>
+          <div class="card-body">
+            <p class="card-title" data-i18n="work15Title">Salt Flat Horizon</p>
+            <p class="card-meta" data-i18n="work15Meta">Nour Seif · Dreamlike</p>
+            <p class="card-price"><span data-i18n="fromWord">From</span> <span class="num">1,080</span> <span data-i18n="egp">EGP</span></p>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-media" style="background:#5C6B4A;">
+            <span class="card-placeholder-tag" data-i18n="placeholder">Placeholder</span>
+            <span class="card-tag-new" data-i18n="tagNew">New</span>
+            <img src="assets/art/rice-terraces.webp" width="400" height="500" loading="lazy" data-i18n-alt="work16Alt" alt="Curving green rice terraces cascading down a misty hillside">
+          </div>
+          <div class="card-body">
+            <p class="card-title" data-i18n="work16Title">Terraced Hills</p>
+            <p class="card-meta" data-i18n="work16Meta">Sherif Nabil · Landscape</p>
+            <p class="card-price"><span data-i18n="fromWord">From</span> <span class="num">1,220</span> <span data-i18n="egp">EGP</span></p>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-media" style="background:#1B2333;">
+            <span class="card-placeholder-tag" data-i18n="placeholder">Placeholder</span>
+            <span class="card-tag-new" data-i18n="tagNew">New</span>
+            <img src="assets/art/desert-dune-night.webp" width="400" height="500" loading="lazy" data-i18n-alt="work17Alt" alt="Rolling desert dunes under a starry night sky with a crescent moon">
+          </div>
+          <div class="card-body">
+            <p class="card-title" data-i18n="work17Title">Dune Under Stars</p>
+            <p class="card-meta" data-i18n="work17Meta">Hassan Wagdy · Dreamlike</p>
+            <p class="card-price"><span data-i18n="fromWord">From</span> <span class="num">1,190</span> <span data-i18n="egp">EGP</span></p>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-media" style="background:#C9C27A;">
+            <span class="card-placeholder-tag" data-i18n="placeholder">Placeholder</span>
+            <span class="card-tag-new" data-i18n="tagNew">New</span>
+            <img src="assets/art/wheat-field.webp" width="400" height="500" loading="lazy" data-i18n-alt="work18Alt" alt="Golden wheat field swaying under a wide sky with drifting clouds">
+          </div>
+          <div class="card-body">
+            <p class="card-title" data-i18n="work18Title">Golden Field</p>
+            <p class="card-meta" data-i18n="work18Meta">Yasmin Adel · Landscape</p>
+            <p class="card-price"><span data-i18n="fromWord">From</span> <span class="num">1,040</span> <span data-i18n="egp">EGP</span></p>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-media" style="background:#C9A06B;">
+            <span class="card-placeholder-tag" data-i18n="placeholder">Placeholder</span>
+            <span class="card-tag-new" data-i18n="tagNew">New</span>
+            <img src="assets/art/stone-bridge.webp" width="400" height="500" loading="lazy" data-i18n-alt="work19Alt" alt="Old stone arch bridge over a quiet river surrounded by golden autumn trees">
+          </div>
+          <div class="card-body">
+            <p class="card-title" data-i18n="work19Title">Stone Bridge Autumn</p>
+            <p class="card-meta" data-i18n="work19Meta">Omar Fathy · Landscape</p>
+            <p class="card-price"><span data-i18n="fromWord">From</span> <span class="num">1,170</span> <span data-i18n="egp">EGP</span></p>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-media" style="background:#E9D9DE;">
+            <span class="card-placeholder-tag" data-i18n="placeholder">Placeholder</span>
+            <span class="card-tag-new" data-i18n="tagNew">New</span>
+            <img src="assets/art/misty-rowboat.webp" width="400" height="500" loading="lazy" data-i18n-alt="work20Alt" alt="Empty wooden rowboat drifting on a calm misty lake at sunrise">
+          </div>
+          <div class="card-body">
+            <p class="card-title" data-i18n="work20Title">Misty Rowboat</p>
+            <p class="card-meta" data-i18n="work20Meta">Mariam Adly · Dreamlike</p>
+            <p class="card-price"><span data-i18n="fromWord">From</span> <span class="num">1,090</span> <span data-i18n="egp">EGP</span></p>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-media" style="background:#C97B4A;">
+            <span class="card-placeholder-tag" data-i18n="placeholder">Placeholder</span>
+            <span class="card-tag-new" data-i18n="tagNew">New</span>
+            <img src="assets/art/sandstone-alley.webp" width="400" height="500" loading="lazy" data-i18n-alt="work21Alt" alt="Narrow sandstone slot canyon in warm ochre tones with a sliver of blue sky above">
+          </div>
+          <div class="card-body">
+            <p class="card-title" data-i18n="work21Title">Sandstone Alley</p>
+            <p class="card-meta" data-i18n="work21Meta">Youssef Badr · Dreamlike</p>
+            <p class="card-price"><span data-i18n="fromWord">From</span> <span class="num">1,230</span> <span data-i18n="egp">EGP</span></p>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-media" style="background:#BFE0DD;">
+            <span class="card-placeholder-tag" data-i18n="placeholder">Placeholder</span>
+            <span class="card-tag-new" data-i18n="tagNew">New</span>
+            <img src="assets/art/alpine-lake.webp" width="400" height="500" loading="lazy" data-i18n-alt="work22Alt" alt="Still turquoise alpine lake perfectly mirroring snow-capped mountains">
+          </div>
+          <div class="card-body">
+            <p class="card-title" data-i18n="work22Title">Alpine Lake</p>
+            <p class="card-meta" data-i18n="work22Meta">Laila Hosny · Landscape</p>
+            <p class="card-price"><span data-i18n="fromWord">From</span> <span class="num">1,260</span> <span data-i18n="egp">EGP</span></p>
+          </div>
+        </div>
+
+      </div>
+      <p class="note" data-i18n="catalogNote">Artwork, names and prices above are placeholders for this prototype, not real listings.</p>
+
+      <div class="facet-row reveal">
+        <a class="facet-tile" href="#">
+          <div class="facet-thumb"><img src="assets/facets/calm.webp" data-i18n-alt="facetCalmAlt" alt="A calm, neutral-toned room"></div>
+          <span class="facet-label" data-i18n="facetCalm">Calm</span>
+        </a>
+        <a class="facet-tile" href="#">
+          <div class="facet-thumb"><img src="assets/facets/warm.webp" data-i18n-alt="facetWarmAlt" alt="A warm-toned living space"></div>
+          <span class="facet-label" data-i18n="facetWarm">Warm</span>
+        </a>
+        <a class="facet-tile" href="#">
+          <div class="facet-thumb"><img src="assets/facets/bold.webp" data-i18n-alt="facetBoldAlt" alt="A bold, colourful sofa"></div>
+          <span class="facet-label" data-i18n="facetBold">Bold</span>
+        </a>
+        <a class="facet-tile" href="#">
+          <div class="facet-thumb"><img src="assets/facets/minimal.webp" data-i18n-alt="facetMinimalAlt" alt="A minimalist white room"></div>
+          <span class="facet-label" data-i18n="facetMinimal">Minimal</span>
+        </a>
+        <a class="facet-tile" href="#">
+          <div class="facet-thumb"><img src="assets/facets/living-room.webp" data-i18n-alt="facetLivingAlt" alt="A styled living room"></div>
+          <span class="facet-label" data-i18n="facetLiving">Living room</span>
+        </a>
+        <a class="facet-tile" href="#">
+          <div class="facet-thumb"><img src="assets/facets/bedroom.webp" data-i18n-alt="facetBedroomAlt" alt="A cosy bedroom"></div>
+          <span class="facet-label" data-i18n="facetBedroom">Bedroom</span>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <section id="rooms" class="section-dark">
+    <div class="u-container">
+      <div class="section-head reveal">
+        <p class="kicker" data-i18n="roomsKicker">See it before you buy it</p>
+        <h2 data-i18n="roomsTitle">A wall, not just a print</h2>
+      </div>
+      <div class="room-split reveal">
+        <div class="room-tile a">
+          <img class="room-bg" src="assets/art/waterfall-gorge.webp" width="800" height="600" loading="lazy" data-i18n-alt="work13Alt" alt="Tall waterfall falling through a lush mossy forest gorge with soft rising mist">
+          <span class="label font-display" data-i18n="roomTileA">Living room gallery walls</span>
+        </div>
+        <div class="room-tile b">
+          <img class="room-bg" src="assets/art/sandstone-alley.webp" width="800" height="600" loading="lazy" data-i18n-alt="work21Alt" alt="Narrow sandstone slot canyon in warm ochre tones with a sliver of blue sky above">
+          <span class="label font-display" data-i18n="roomTileB">Entryway statements</span>
+        </div>
+      </div>
+
+      <p class="hero-gallery-kicker reveal" data-i18n="roomsGalleryKicker">Every piece, ready for a wall</p>
+      <div class="rooms-gallery reveal">
+        <div class="rooms-gallery-item">
+          <div class="rooms-gallery-media"><img src="assets/art/nile-at-dusk.webp" width="400" height="500" loading="lazy" data-i18n-alt="work1Alt" alt="Abstract copper-toned landscape of the Nile at dusk"></div>
+          <p class="rooms-gallery-title" data-i18n="work1Title">Nile at Dusk</p>
+          <p class="rooms-gallery-meta" data-i18n="work1Meta">Mona Rashad · Landscape</p>
+        </div>
+        <div class="rooms-gallery-item">
+          <div class="rooms-gallery-media"><img src="assets/art/grid-study-no-4.webp" width="400" height="500" loading="lazy" data-i18n-alt="work2Alt" alt="Geometric star tessellation in terracotta, cream and charcoal"></div>
+          <p class="rooms-gallery-title" data-i18n="work2Title">Grid Study No. 4</p>
+          <p class="rooms-gallery-meta" data-i18n="work2Meta">Karim Aboudi · Abstract</p>
+        </div>
+        <div class="rooms-gallery-item">
+          <div class="rooms-gallery-media"><img src="assets/art/warm-forms.webp" width="400" height="500" loading="lazy" data-i18n-alt="work3Alt" alt="Abstract still life of overlapping warm-toned organic shapes"></div>
+          <p class="rooms-gallery-title" data-i18n="work3Title">Warm Forms</p>
+          <p class="rooms-gallery-meta" data-i18n="work3Meta">Laila Hosny · Still life</p>
+        </div>
+        <div class="rooms-gallery-item">
+          <div class="rooms-gallery-media"><img src="assets/art/sinai-line.webp" width="400" height="500" loading="lazy" data-i18n-alt="work4Alt" alt="Geometric star medallion pattern in rust, sand and charcoal"></div>
+          <p class="rooms-gallery-title" data-i18n="work4Title">Sinai Line</p>
+          <p class="rooms-gallery-meta" data-i18n="work4Meta">Omar Fathy · Landscape</p>
+        </div>
+        <div class="rooms-gallery-item">
+          <div class="rooms-gallery-media"><img src="assets/art/windswept-fields.webp" width="400" height="500" loading="lazy" data-i18n-alt="work5Alt" alt="Painterly green hillside of wind-swept grass under drifting clouds"></div>
+          <p class="rooms-gallery-title" data-i18n="work5Title">Windswept Fields</p>
+          <p class="rooms-gallery-meta" data-i18n="work5Meta">Yasmin Adel · Landscape</p>
+        </div>
+        <div class="rooms-gallery-item">
+          <div class="rooms-gallery-media"><img src="assets/art/doorway-to-the-sky.webp" width="400" height="500" loading="lazy" data-i18n-alt="work6Alt" alt="Sunlit arched doorway and empty wooden chair opening onto a sea of clouds"></div>
+          <p class="rooms-gallery-title" data-i18n="work6Title">Doorway to the Sky</p>
+          <p class="rooms-gallery-meta" data-i18n="work6Meta">Tarek Younes · Dreamlike</p>
+        </div>
+        <div class="rooms-gallery-item">
+          <div class="rooms-gallery-media"><img src="assets/art/pine-light.webp" width="400" height="500" loading="lazy" data-i18n-alt="work7Alt" alt="Tall pine forest with low-angle shafts of light through the mist"></div>
+          <p class="rooms-gallery-title" data-i18n="work7Title">Pine Light</p>
+          <p class="rooms-gallery-meta" data-i18n="work7Meta">Nour Seif · Landscape</p>
+        </div>
+        <div class="rooms-gallery-item">
+          <div class="rooms-gallery-media"><img src="assets/art/tree-at-dusk.webp" width="400" height="500" loading="lazy" data-i18n-alt="work8Alt" alt="Solitary glowing tree on a hill against a darkening dusk sky"></div>
+          <p class="rooms-gallery-title" data-i18n="work8Title">Tree at Dusk</p>
+          <p class="rooms-gallery-meta" data-i18n="work8Meta">Hassan Wagdy · Landscape</p>
+        </div>
+        <div class="rooms-gallery-item">
+          <div class="rooms-gallery-media"><img src="assets/art/misty-peaks-dawn.webp" width="400" height="500" loading="lazy" data-i18n-alt="work9Alt" alt="Misty blue mountain ridges at dawn with pink flowering grass in the foreground"></div>
+          <p class="rooms-gallery-title" data-i18n="work9Title">Misty Peaks at Dawn</p>
+          <p class="rooms-gallery-meta" data-i18n="work9Meta">Dina Metwally · Landscape</p>
+        </div>
+        <div class="rooms-gallery-item">
+          <div class="rooms-gallery-media"><img src="assets/art/forest-sunbeams.webp" width="400" height="500" loading="lazy" data-i18n-alt="work10Alt" alt="Dense forest trunks with dramatic sunbeams breaking through the canopy"></div>
+          <p class="rooms-gallery-title" data-i18n="work10Title">Forest Sunbeams</p>
+          <p class="rooms-gallery-meta" data-i18n="work10Meta">Sherif Nabil · Landscape</p>
+        </div>
+        <div class="rooms-gallery-item">
+          <div class="rooms-gallery-media"><img src="assets/art/maple-roofline.webp" width="400" height="500" loading="lazy" data-i18n-alt="work11Alt" alt="Tall red maple tree beside the curved tiled roofline of a quiet pavilion"></div>
+          <p class="rooms-gallery-title" data-i18n="work11Title">Maple by the Roofline</p>
+          <p class="rooms-gallery-meta" data-i18n="work11Meta">Mariam Adly · Landscape</p>
+        </div>
+        <div class="rooms-gallery-item">
+          <div class="rooms-gallery-media"><img src="assets/art/blossom-canyon.webp" width="400" height="500" loading="lazy" data-i18n-alt="work12Alt" alt="Narrow sandstone canyon passage framed by pale pink blossoming branches"></div>
+          <p class="rooms-gallery-title" data-i18n="work12Title">Blossom Canyon</p>
+          <p class="rooms-gallery-meta" data-i18n="work12Meta">Youssef Badr · Dreamlike</p>
+        </div>
+        <div class="rooms-gallery-item">
+          <div class="rooms-gallery-media"><img src="assets/art/waterfall-gorge.webp" width="400" height="500" loading="lazy" data-i18n-alt="work13Alt" alt="Tall waterfall falling through a lush mossy forest gorge with soft rising mist"></div>
+          <p class="rooms-gallery-title" data-i18n="work13Title">Gorge Falls</p>
+          <p class="rooms-gallery-meta" data-i18n="work13Meta">Tarek Younes · Landscape</p>
+        </div>
+        <div class="rooms-gallery-item">
+          <div class="rooms-gallery-media"><img src="assets/art/frozen-lake-birches.webp" width="400" height="500" loading="lazy" data-i18n-alt="work14Alt" alt="Frozen lake at dawn ringed by bare white birch trees under a pale pink sky"></div>
+          <p class="rooms-gallery-title" data-i18n="work14Title">Frozen Lake Dawn</p>
+          <p class="rooms-gallery-meta" data-i18n="work14Meta">Dina Metwally · Landscape</p>
+        </div>
+        <div class="rooms-gallery-item">
+          <div class="rooms-gallery-media"><img src="assets/art/salt-flat.webp" width="400" height="500" loading="lazy" data-i18n-alt="work15Alt" alt="Vast white salt flat stretching to the horizon under a pale pastel sky"></div>
+          <p class="rooms-gallery-title" data-i18n="work15Title">Salt Flat Horizon</p>
+          <p class="rooms-gallery-meta" data-i18n="work15Meta">Nour Seif · Dreamlike</p>
+        </div>
+        <div class="rooms-gallery-item">
+          <div class="rooms-gallery-media"><img src="assets/art/rice-terraces.webp" width="400" height="500" loading="lazy" data-i18n-alt="work16Alt" alt="Curving green rice terraces cascading down a misty hillside"></div>
+          <p class="rooms-gallery-title" data-i18n="work16Title">Terraced Hills</p>
+          <p class="rooms-gallery-meta" data-i18n="work16Meta">Sherif Nabil · Landscape</p>
+        </div>
+        <div class="rooms-gallery-item">
+          <div class="rooms-gallery-media"><img src="assets/art/desert-dune-night.webp" width="400" height="500" loading="lazy" data-i18n-alt="work17Alt" alt="Rolling desert dunes under a starry night sky with a crescent moon"></div>
+          <p class="rooms-gallery-title" data-i18n="work17Title">Dune Under Stars</p>
+          <p class="rooms-gallery-meta" data-i18n="work17Meta">Hassan Wagdy · Dreamlike</p>
+        </div>
+        <div class="rooms-gallery-item">
+          <div class="rooms-gallery-media"><img src="assets/art/wheat-field.webp" width="400" height="500" loading="lazy" data-i18n-alt="work18Alt" alt="Golden wheat field swaying under a wide sky with drifting clouds"></div>
+          <p class="rooms-gallery-title" data-i18n="work18Title">Golden Field</p>
+          <p class="rooms-gallery-meta" data-i18n="work18Meta">Yasmin Adel · Landscape</p>
+        </div>
+        <div class="rooms-gallery-item">
+          <div class="rooms-gallery-media"><img src="assets/art/stone-bridge.webp" width="400" height="500" loading="lazy" data-i18n-alt="work19Alt" alt="Old stone arch bridge over a quiet river surrounded by golden autumn trees"></div>
+          <p class="rooms-gallery-title" data-i18n="work19Title">Stone Bridge Autumn</p>
+          <p class="rooms-gallery-meta" data-i18n="work19Meta">Omar Fathy · Landscape</p>
+        </div>
+        <div class="rooms-gallery-item">
+          <div class="rooms-gallery-media"><img src="assets/art/misty-rowboat.webp" width="400" height="500" loading="lazy" data-i18n-alt="work20Alt" alt="Empty wooden rowboat drifting on a calm misty lake at sunrise"></div>
+          <p class="rooms-gallery-title" data-i18n="work20Title">Misty Rowboat</p>
+          <p class="rooms-gallery-meta" data-i18n="work20Meta">Mariam Adly · Dreamlike</p>
+        </div>
+        <div class="rooms-gallery-item">
+          <div class="rooms-gallery-media"><img src="assets/art/sandstone-alley.webp" width="400" height="500" loading="lazy" data-i18n-alt="work21Alt" alt="Narrow sandstone slot canyon in warm ochre tones with a sliver of blue sky above"></div>
+          <p class="rooms-gallery-title" data-i18n="work21Title">Sandstone Alley</p>
+          <p class="rooms-gallery-meta" data-i18n="work21Meta">Youssef Badr · Dreamlike</p>
+        </div>
+        <div class="rooms-gallery-item">
+          <div class="rooms-gallery-media"><img src="assets/art/alpine-lake.webp" width="400" height="500" loading="lazy" data-i18n-alt="work22Alt" alt="Still turquoise alpine lake perfectly mirroring snow-capped mountains"></div>
+          <p class="rooms-gallery-title" data-i18n="work22Title">Alpine Lake</p>
+          <p class="rooms-gallery-meta" data-i18n="work22Meta">Laila Hosny · Landscape</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer id="about">
+  <div class="u-container">
+    <div class="footer-gallery reveal" aria-hidden="true">
+      <p class="kicker" data-i18n="footerGalleryKicker">Every piece, in one place</p>
+      <div class="studio-pieces">
+        <div class="studio-piece"><img src="assets/art/nile-at-dusk.webp" width="400" height="500" loading="lazy" data-i18n-alt="work1Alt" alt="Abstract copper-toned landscape of the Nile at dusk"></div>
+        <div class="studio-piece"><img src="assets/art/grid-study-no-4.webp" width="400" height="500" loading="lazy" data-i18n-alt="work2Alt" alt="Geometric star tessellation in terracotta, cream and charcoal"></div>
+        <div class="studio-piece"><img src="assets/art/warm-forms.webp" width="400" height="500" loading="lazy" data-i18n-alt="work3Alt" alt="Abstract still life of overlapping warm-toned organic shapes"></div>
+        <div class="studio-piece"><img src="assets/art/sinai-line.webp" width="400" height="500" loading="lazy" data-i18n-alt="work4Alt" alt="Geometric star medallion pattern in rust, sand and charcoal"></div>
+        <div class="studio-piece"><img src="assets/art/doorway-to-the-sky.webp" width="400" height="500" loading="lazy" data-i18n-alt="work6Alt" alt="Sunlit arched doorway and empty wooden chair opening onto a sea of clouds"></div>
+        <div class="studio-piece"><img src="assets/art/tree-at-dusk.webp" width="400" height="500" loading="lazy" data-i18n-alt="work8Alt" alt="Solitary glowing tree on a hill against a darkening dusk sky"></div>
+        <div class="studio-piece"><img src="assets/art/forest-sunbeams.webp" width="400" height="500" loading="lazy" data-i18n-alt="work10Alt" alt="Dense forest trunks with dramatic sunbeams breaking through the canopy"></div>
+        <div class="studio-piece"><img src="assets/art/alpine-lake.webp" width="400" height="500" loading="lazy" data-i18n-alt="work22Alt" alt="Still turquoise alpine lake perfectly mirroring snow-capped mountains"></div>
+      </div>
+    </div>
+    <p class="footer-brand" data-i18n="brandFull">Art Reflection</p>
+    <div class="footer-row">
+      <p data-i18n="footerNote">ART Reflection · a design prototype, not a live store.</p>
+      <ul class="footer-links">
+        <li><a href="#" data-i18n="footerShop">Shop</a></li>
+        <li><a href="#" data-i18n="footerStudio">Wall Studio</a></li>
+        <li><a href="#" data-i18n="footerContact">Contact</a></li>
+      </ul>
+    </div>
+  </div>
+</footer>
+
+<script>
+(function(){
+  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const finePointer = window.matchMedia("(pointer: fine)").matches;
+
+  const dict = {
+    en: {
+      skip: "Skip to content",
+      brandMark: "Art", brandRest: " Reflection", brandFull: "Art Reflection",
+      navShop: "Shop art", navStudio: "Wall Studio", navRooms: "Room ideas", navAbout: "About", navCart: "Cart (0)", navToggleLabel: "Menu",
+      heroEyebrow: "Framed art, made for Egyptian homes",
+      heroGhost: "Reflection",
+      heroTitle: "See it on your wall <em>before</em> it's on your wall.",
+      heroBody: "Pick a piece, choose its frame and size, and arrange a whole wall at real scale — delivered framed and ready to hang.",
+      heroCta1: "Start a wall", heroCta2: "Browse the collection",
+      studioKicker: "The Wall Studio",
+      studioTitle: "Compose the whole wall, not just one piece",
+      studioLede: "Drag pieces onto a scaled wall, try layout templates, and see the real framed size before you pay for anything.",
+      stat1: "Frame finishes", stat2: "Real sizes, to scale", stat3: "Ready wall layouts", stat4: "Languages, fully mirrored",
+      step1Title: "Choose your pieces", step1Body: "Browse by mood, room or colour, and add the art you love to your wall.",
+      step2Title: "Pick frame and size", step2Body: "Four frame finishes and real sizes, shown to scale against your wall.",
+      step3Title: "Arrive ready to hang", step3Body: "One hanging map with every nail position, mailed with your order.",
+      statement: "This isn't decoration. It's the room, finished.",
+      shopKicker: "Curated this season", shopTitle: "From the collection",
+      placeholder: "Placeholder",
+      tagNew: "New",
+      work1Title: "Nile at Dusk", work1Meta: "Mona Rashad · Landscape",
+      work2Title: "Grid Study No. 4", work2Meta: "Karim Aboudi · Abstract",
+      work3Title: "Warm Forms", work3Meta: "Laila Hosny · Still life",
+      work4Title: "Sinai Line", work4Meta: "Omar Fathy · Landscape",
+      work1Alt: "Abstract copper-toned landscape of the Nile at dusk",
+      work2Alt: "Geometric star tessellation in terracotta, cream and charcoal",
+      work3Alt: "Abstract still life of overlapping warm-toned organic shapes",
+      work4Alt: "Geometric star medallion pattern in rust, sand and charcoal",
+      work5Title: "Windswept Fields", work5Meta: "Yasmin Adel · Landscape",
+      work6Title: "Doorway to the Sky", work6Meta: "Tarek Younes · Dreamlike",
+      work7Title: "Pine Light", work7Meta: "Nour Seif · Landscape",
+      work8Title: "Tree at Dusk", work8Meta: "Hassan Wagdy · Landscape",
+      work9Title: "Misty Peaks at Dawn", work9Meta: "Dina Metwally · Landscape",
+      work10Title: "Forest Sunbeams", work10Meta: "Sherif Nabil · Landscape",
+      work11Title: "Maple by the Roofline", work11Meta: "Mariam Adly · Landscape",
+      work12Title: "Blossom Canyon", work12Meta: "Youssef Badr · Dreamlike",
+      work13Title: "Gorge Falls", work13Meta: "Tarek Younes · Landscape",
+      work14Title: "Frozen Lake Dawn", work14Meta: "Dina Metwally · Landscape",
+      work15Title: "Salt Flat Horizon", work15Meta: "Nour Seif · Dreamlike",
+      work16Title: "Terraced Hills", work16Meta: "Sherif Nabil · Landscape",
+      work17Title: "Dune Under Stars", work17Meta: "Hassan Wagdy · Dreamlike",
+      work18Title: "Golden Field", work18Meta: "Yasmin Adel · Landscape",
+      work19Title: "Stone Bridge Autumn", work19Meta: "Omar Fathy · Landscape",
+      work20Title: "Misty Rowboat", work20Meta: "Mariam Adly · Dreamlike",
+      work21Title: "Sandstone Alley", work21Meta: "Youssef Badr · Dreamlike",
+      work22Title: "Alpine Lake", work22Meta: "Laila Hosny · Landscape",
+      work5Alt: "Painterly green hillside of wind-swept grass under drifting clouds",
+      work6Alt: "Sunlit arched doorway and empty wooden chair opening onto a sea of clouds",
+      work7Alt: "Tall pine forest with low-angle shafts of light through the mist",
+      work8Alt: "Solitary glowing tree on a hill against a darkening dusk sky",
+      work9Alt: "Misty blue mountain ridges at dawn with pink flowering grass in the foreground",
+      work10Alt: "Dense forest trunks with dramatic sunbeams breaking through the canopy",
+      work11Alt: "Tall red maple tree beside the curved tiled roofline of a quiet pavilion",
+      work12Alt: "Narrow sandstone canyon passage framed by pale pink blossoming branches",
+      work13Alt: "Tall waterfall falling through a lush mossy forest gorge with soft rising mist",
+      work14Alt: "Frozen lake at dawn ringed by bare white birch trees under a pale pink sky",
+      work15Alt: "Vast white salt flat stretching to the horizon under a pale pastel sky",
+      work16Alt: "Curving green rice terraces cascading down a misty hillside",
+      work17Alt: "Rolling desert dunes under a starry night sky with a crescent moon",
+      work18Alt: "Golden wheat field swaying under a wide sky with drifting clouds",
+      work19Alt: "Old stone arch bridge over a quiet river surrounded by golden autumn trees",
+      work20Alt: "Empty wooden rowboat drifting on a calm misty lake at sunrise",
+      work21Alt: "Narrow sandstone slot canyon in warm ochre tones with a sliver of blue sky above",
+      work22Alt: "Still turquoise alpine lake perfectly mirroring snow-capped mountains",
+      fromWord: "From", egp: "EGP",
+      catalogNote: "Artwork, names and prices above are placeholders for this prototype, not real listings.",
+      facetCalm: "Calm", facetWarm: "Warm", facetBold: "Bold", facetMinimal: "Minimal", facetLiving: "Living room", facetBedroom: "Bedroom",
+      facetCalmAlt: "A calm, neutral-toned room", facetWarmAlt: "A warm-toned living space", facetBoldAlt: "A bold, colourful sofa", facetMinimalAlt: "A minimalist white room", facetLivingAlt: "A styled living room", facetBedroomAlt: "A cosy bedroom",
+      roomsKicker: "See it before you buy it", roomsTitle: "A wall, not just a print",
+      roomTileA: "Living room gallery walls", roomTileB: "Entryway statements",
+      heroGalleryKicker: "The whole collection",
+      roomsGalleryKicker: "Every piece, ready for a wall",
+      footerNote: "ART Reflection · a design prototype, not a live store.",
+      footerGalleryKicker: "Every piece, in one place",
+      footerShop: "Shop", footerStudio: "Wall Studio", footerContact: "Contact",
+      cursorView: "View",
+      marquee: ["Mona Rashad","Landscapes","Karim Aboudi","Abstract","Laila Hosny","Gallery walls","Omar Fathy","Still life","Four frame finishes","Ten layouts"]
+    },
+    ar: {
+      skip: "تخطَّ إلى المحتوى",
+      brandMark: "آرت", brandRest: " ريفلكشن", brandFull: "آرت ريفلكشن",
+      navShop: "تسوّق الأعمال الفنية", navStudio: "استوديو الحائط", navRooms: "أفكار للغرف", navAbout: "من نحن", navCart: "السلة (0)", navToggleLabel: "القائمة",
+      heroEyebrow: "لوحات مؤطرة، مصنوعة للبيوت المصرية",
+      heroGhost: "انعكاس",
+      heroTitle: "شوف شكلها على حيطتك <em>قبل</em> ما تشتريها.",
+      heroBody: "اختر اللوحة، حدد الإطار والمقاس، ورتّب الحائط كله بالحجم الحقيقي — وتوصلك مؤطرة وجاهزة للتعليق.",
+      heroCta1: "ابدأ تصميم حائط", heroCta2: "تصفّح المجموعة",
+      studioKicker: "استوديو الحائط",
+      studioTitle: "صمّم الحائط كله، مش قطعة واحدة بس",
+      studioLede: "اسحب اللوحات على حائط بالمقاس الحقيقي، جرّب قوالب جاهزة، وشوف الحجم الفعلي قبل ما تدفع أي حاجة.",
+      stat1: "تشطيبات إطار", stat2: "مقاسات حقيقية بالحجم الفعلي", stat3: "تصميمات حائط جاهزة", stat4: "لغتين، بانعكاس كامل",
+      step1Title: "اختر لوحاتك", step1Body: "تصفّح حسب المزاج أو الغرفة أو اللون، وضيف اللي يعجبك على الحائط.",
+      step2Title: "اختر الإطار والمقاس", step2Body: "أربع خامات إطار ومقاسات حقيقية، معروضة بالحجم الفعلي على حيطتك.",
+      step3Title: "توصلك جاهزة للتعليق", step3Body: "خريطة تعليق واحدة فيها مكان كل مسمار، بتتبعت مع طلبك.",
+      statement: "مش مجرد ديكور. دي الأوضة وهي خلصت تمام.",
+      shopKicker: "مُختارات هذا الموسم", shopTitle: "من المجموعة",
+      placeholder: "نموذج مؤقت",
+      tagNew: "جديد",
+      work1Title: "النيل عند الغروب", work1Meta: "منى رشاد · مناظر طبيعية",
+      work2Title: "دراسة شبكية 4", work2Meta: "كريم أبودي · تجريدي",
+      work3Title: "أشكال دافئة", work3Meta: "ليلى حسني · طبيعة صامتة",
+      work4Title: "خط سيناء", work4Meta: "عمر فتحي · مناظر طبيعية",
+      work1Alt: "لوحة تجريدية بألوان نحاسية لمنظر النيل عند الغروب",
+      work2Alt: "نقش هندسي متشابك بألوان طوبية وكريمية وفحمية",
+      work3Alt: "تكوين تجريدي لأشكال عضوية متداخلة بألوان دافئة",
+      work4Alt: "نقش نجمي هندسي بألوان الصدأ والرملي والفحمي",
+      work5Title: "حقول في مهب الريح", work5Meta: "ياسمين عادل · مناظر طبيعية",
+      work6Title: "باب إلى السماء", work6Meta: "طارق يونس · حالم",
+      work7Title: "ضوء الصنوبر", work7Meta: "نور سيف · مناظر طبيعية",
+      work8Title: "شجرة عند الغسق", work8Meta: "حسن وجدي · مناظر طبيعية",
+      work9Title: "قمم ضبابية عند الفجر", work9Meta: "دينا متولي · مناظر طبيعية",
+      work10Title: "أشعة الغابة", work10Meta: "شريف نبيل · مناظر طبيعية",
+      work11Title: "القيقب عند السقف", work11Meta: "مريم عدلي · مناظر طبيعية",
+      work12Title: "وادي الزهور", work12Meta: "يوسف بدر · حالم",
+      work13Title: "شلال الوادي", work13Meta: "طارق يونس · مناظر طبيعية",
+      work14Title: "بحيرة متجمدة عند الفجر", work14Meta: "دينا متولي · مناظر طبيعية",
+      work15Title: "أفق السبخة الملحية", work15Meta: "نور سيف · حالم",
+      work16Title: "التلال المدرجة", work16Meta: "شريف نبيل · مناظر طبيعية",
+      work17Title: "كثبان تحت النجوم", work17Meta: "حسن وجدي · حالم",
+      work18Title: "الحقل الذهبي", work18Meta: "ياسمين عادل · مناظر طبيعية",
+      work19Title: "جسر الخريف الحجري", work19Meta: "عمر فتحي · مناظر طبيعية",
+      work20Title: "قارب في الضباب", work20Meta: "مريم عدلي · حالم",
+      work21Title: "ممر الحجر الرملي", work21Meta: "يوسف بدر · حالم",
+      work22Title: "البحيرة الجبلية", work22Meta: "ليلى حسني · مناظر طبيعية",
+      work5Alt: "لوحة تعبيرية لتلال خضراء في مهب الريح تحت سحب متحركة",
+      work6Alt: "باب مقنطر مضيء وكرسي خشبي فارغ يطل على بحر من السحاب",
+      work7Alt: "غابة صنوبر شاهقة تخترقها أشعة ضوء مائلة عبر الضباب",
+      work8Alt: "شجرة منفردة متوهجة فوق تل عند الغسق في سماء داكنة",
+      work9Alt: "سلاسل جبال زرقاء ضبابية عند الفجر مع أزهار وردية في المقدمة",
+      work10Alt: "جذوع غابة كثيفة تخترقها أشعة شمس درامية عبر الأغصان",
+      work11Alt: "شجرة قيقب حمراء شاهقة بجانب سقف قرميدي منحني لمبنى هادئ",
+      work12Alt: "ممر صخري ضيق تؤطره أغصان أزهار وردية فاتحة",
+      work13Alt: "شلال عالٍ يتدفق عبر واد غابي مكسو بالطحالب وسط ضباب خفيف",
+      work14Alt: "بحيرة متجمدة عند الفجر يحيط بها أشجار البتولا البيضاء تحت سماء وردية فاتحة",
+      work15Alt: "سبخة ملحية بيضاء شاسعة تمتد حتى الأفق تحت سماء باستيل فاتحة",
+      work16Alt: "مدرجات أرز خضراء منحنية تنحدر على سفح تل ضبابي",
+      work17Alt: "كثبان صحراوية متموجة تحت سماء مرصعة بالنجوم وهلال مضيء",
+      work18Alt: "حقل قمح ذهبي يتمايل تحت سماء واسعة وسحب متحركة",
+      work19Alt: "جسر حجري قديم فوق نهر هادئ تحيط به أشجار خريفية ذهبية",
+      work20Alt: "قارب تجديف خشبي فارغ يطفو على بحيرة ضبابية هادئة عند الشروق",
+      work21Alt: "ممر صخري رملي ضيق بألوان دافئة وشريط سماء زرقاء من الأعلى",
+      work22Alt: "بحيرة جبلية فيروزية ساكنة تعكس قمم جبال مكسوة بالثلوج",
+      fromWord: "يبدأ من", egp: "ج.م",
+      catalogNote: "الأعمال والأسماء والأسعار هنا نماذج مؤقتة لهذا البروتوتايب، مش إعلانات حقيقية.",
+      facetCalm: "هادئ", facetWarm: "دافئ", facetBold: "جريء", facetMinimal: "بسيط", facetLiving: "الصالة", facetBedroom: "غرفة النوم",
+      facetCalmAlt: "غرفة هادئة بألوان ترابية", facetWarmAlt: "صالة بألوان دافئة", facetBoldAlt: "كنبة جريئة بألوان زاهية", facetMinimalAlt: "غرفة بيضاء بسيطة", facetLivingAlt: "صالة منسقة بالكامل", facetBedroomAlt: "غرفة نوم مريحة",
+      roomsKicker: "شوفها قبل ما تشتريها", roomsTitle: "حائط كامل، مش بوستر لوحده",
+      roomTileA: "حوائط جاليري في الصالة", roomTileB: "قطعة واحدة في المدخل",
+      heroGalleryKicker: "كل مجموعة اللوحات",
+      roomsGalleryKicker: "كل قطعة، جاهزة لحائطك",
+      footerNote: "آرت ريفلكشن · نموذج تصميم أولي، مش متجر فعلي.",
+      footerGalleryKicker: "كل قطعة، في مكان واحد",
+      footerShop: "المتجر", footerStudio: "استوديو الحائط", footerContact: "تواصل",
+      cursorView: "شوف",
+      marquee: ["منى رشاد","مناظر طبيعية","كريم أبودي","تجريدي","ليلى حسني","حوائط الجاليري","عمر فتحي","طبيعة صامتة","4 تشطيبات إطار","10 تصميمات جاهزة"]
+    }
+  };
+
+  function animateHeroHeadline(){
+    const h1 = document.querySelector(".hero h1");
+    if (!h1) return;
+    let wordIndex = 0;
+    function wrapNode(node){
+      if (node.nodeType === 3){
+        const frag = document.createDocumentFragment();
+        node.textContent.split(/(\s+)/).forEach(function(part){
+          if (part.trim() === ""){ frag.appendChild(document.createTextNode(part)); return; }
+          const span = document.createElement("span");
+          span.className = "word";
+          const inner = document.createElement("span");
+          inner.className = "word-inner";
+          inner.style.setProperty("--d", (wordIndex * 55) + "ms");
+          inner.textContent = part;
+          wordIndex++;
+          span.appendChild(inner);
+          frag.appendChild(span);
+        });
+        node.parentNode.replaceChild(frag, node);
+      } else if (node.nodeType === 1){
+        Array.prototype.slice.call(node.childNodes).forEach(wrapNode);
+      }
+    }
+    Array.prototype.slice.call(h1.childNodes).forEach(wrapNode);
+  }
+
+  function buildMarquee(locale){
+    const track = document.getElementById("marquee-track");
+    const items = dict[locale].marquee;
+    const html = items.map(function(t){ return '<span class="marquee-item">'+t+'<span class="dot"></span></span>'; }).join("");
+    track.innerHTML = html + html; // duplicate for seamless loop
+  }
+
+  function applyLocale(locale){
+    const html = document.documentElement;
+    html.lang = locale;
+    html.dir = locale === "ar" ? "rtl" : "ltr";
+    document.querySelectorAll("[data-i18n]").forEach(function(el){
+      const key = el.getAttribute("data-i18n");
+      const value = dict[locale][key];
+      if (value !== undefined) el.textContent = value;
+    });
+    document.querySelectorAll("[data-i18n-html]").forEach(function(el){
+      const key = el.getAttribute("data-i18n-html");
+      const value = dict[locale][key];
+      if (value !== undefined) el.innerHTML = value;
+    });
+    document.querySelectorAll("[data-i18n-alt]").forEach(function(el){
+      const key = el.getAttribute("data-i18n-alt");
+      const value = dict[locale][key];
+      if (value !== undefined) el.setAttribute("alt", value);
+    });
+    document.querySelectorAll("[data-i18n-aria-label]").forEach(function(el){
+      const key = el.getAttribute("data-i18n-aria-label");
+      const value = dict[locale][key];
+      if (value !== undefined) el.setAttribute("aria-label", value);
+    });
+    animateHeroHeadline();
+    buildMarquee(locale);
+    document.getElementById("btn-en").setAttribute("aria-pressed", String(locale === "en"));
+    document.getElementById("btn-ar").setAttribute("aria-pressed", String(locale === "ar"));
+    try { localStorage.setItem("ar-prototype-locale", locale); } catch(e){}
+  }
+
+  document.getElementById("btn-en").addEventListener("click", function(){ applyLocale("en"); });
+  document.getElementById("btn-ar").addEventListener("click", function(){ applyLocale("ar"); });
+
+  let saved = "en";
+  try { saved = localStorage.getItem("ar-prototype-locale") || "en"; } catch(e){}
+  applyLocale(saved);
+
+  // Scroll reveal
+  if (!reduceMotion && "IntersectionObserver" in window){
+    const io = new IntersectionObserver(function(entries){
+      entries.forEach(function(entry){
+        if (entry.isIntersecting){
+          entry.target.classList.add("is-visible");
+          io.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.15 });
+    document.querySelectorAll(".reveal").forEach(function(el){ io.observe(el); });
+  } else {
+    document.querySelectorAll(".reveal").forEach(function(el){ el.classList.add("is-visible"); });
+  }
+
+  // Mobile nav toggle
+  const navEl = document.querySelector(".nav");
+  const navToggle = document.getElementById("nav-toggle");
+  const navMenu = document.getElementById("nav-menu");
+  function setNavOpen(open){
+    navEl.classList.toggle("is-open", open);
+    navToggle.setAttribute("aria-expanded", String(open));
+  }
+  navToggle.addEventListener("click", function(){ setNavOpen(!navEl.classList.contains("is-open")); });
+  navMenu.querySelectorAll("a").forEach(function(a){ a.addEventListener("click", function(){ setNavOpen(false); }); });
+  document.addEventListener("click", function(e){
+    if (navEl.classList.contains("is-open") && !navEl.contains(e.target)) setNavOpen(false);
+  });
+  document.addEventListener("keydown", function(e){ if (e.key === "Escape") setNavOpen(false); });
+  window.addEventListener("resize", function(){ if (window.innerWidth > 760) setNavOpen(false); });
+
+  // Scroll progress bar + sticky nav elevation
+  const progressBar = document.getElementById("scroll-progress");
+  function onScroll(){
+    const max = document.documentElement.scrollHeight - window.innerHeight;
+    const pct = max > 0 ? (window.scrollY / max) * 100 : 0;
+    progressBar.style.width = pct + "%";
+    navEl.classList.toggle("is-scrolled", window.scrollY > 8);
+  }
+  document.addEventListener("scroll", onScroll, { passive: true });
+  onScroll();
+
+  // Count-up stats, once each enters view
+  if ("IntersectionObserver" in window){
+    const countIo = new IntersectionObserver(function(entries){
+      entries.forEach(function(entry){
+        if (!entry.isIntersecting) return;
+        const el = entry.target;
+        const target = parseInt(el.getAttribute("data-count-to"), 10) || 0;
+        countIo.unobserve(el);
+        if (reduceMotion){ el.textContent = String(target); return; }
+        const duration = 900;
+        const start = performance.now();
+        function tick(now){
+          const p = Math.min(1, (now - start) / duration);
+          const eased = 1 - Math.pow(1 - p, 3);
+          el.textContent = String(Math.round(eased * target));
+          if (p < 1) requestAnimationFrame(tick);
+        }
+        requestAnimationFrame(tick);
+      });
+    }, { threshold: 0.6 });
+    document.querySelectorAll("[data-count-to]").forEach(function(el){ countIo.observe(el); });
+  }
+
+  // Hero frames: subtle parallax tilt following the pointer (desktop only)
+  if (finePointer && !reduceMotion){
+    const heroRow = document.querySelector(".hero-art-row");
+    const frames = document.querySelectorAll(".hero-frame");
+    if (heroRow){
+      heroRow.addEventListener("mousemove", function(e){
+        const rect = heroRow.getBoundingClientRect();
+        const relX = (e.clientX - rect.left) / rect.width - 0.5;
+        const relY = (e.clientY - rect.top) / rect.height - 0.5;
+        frames.forEach(function(frame, i){
+          const depth = (i - 1) * 4;
+          frame.style.transform = "translate3d(" + (relX * 10 + depth) + "px," + (relY * 10) + "px,0) rotateX(" + (relY * -6) + "deg) rotateY(" + (relX * 6) + "deg)";
+        });
+      });
+      heroRow.addEventListener("mouseleave", function(){
+        frames.forEach(function(frame){ frame.style.transform = ""; });
+      });
+    }
+  }
+
+  // Catalog cards: tilt on hover + cursor "View" badge (desktop only)
+  const cursorBadge = document.getElementById("cursor-badge");
+  let cursorX = 0, cursorY = 0, cursorTX = 0, cursorTY = 0, cursorLoopStarted = false;
+  function cursorLoop(){
+    cursorX += (cursorTX - cursorX) * 0.2;
+    cursorY += (cursorTY - cursorY) * 0.2;
+    cursorBadge.style.left = cursorX + "px";
+    cursorBadge.style.top = cursorY + "px";
+    requestAnimationFrame(cursorLoop);
+  }
+  if (finePointer){
+    document.querySelectorAll(".catalog-grid .card").forEach(function(card){
+      card.addEventListener("mousemove", function(e){
+        const rect = card.getBoundingClientRect();
+        const relX = (e.clientX - rect.left) / rect.width - 0.5;
+        const relY = (e.clientY - rect.top) / rect.height - 0.5;
+        if (!reduceMotion){
+          card.style.setProperty("--rx", (relY * -6) + "deg");
+          card.style.setProperty("--ry", (relX * 6) + "deg");
+        }
+        cursorTX = e.clientX;
+        cursorTY = e.clientY;
+      });
+      card.addEventListener("mouseenter", function(e){
+        cursorX = cursorTX = e.clientX;
+        cursorY = cursorTY = e.clientY;
+        cursorBadge.classList.add("is-visible");
+        if (!cursorLoopStarted && !reduceMotion){ cursorLoopStarted = true; requestAnimationFrame(cursorLoop); }
+      });
+      card.addEventListener("mouseleave", function(){
+        card.style.setProperty("--rx", "0deg");
+        card.style.setProperty("--ry", "0deg");
+        cursorBadge.classList.remove("is-visible");
+      });
+    });
+  }
+
+  // Magnetic buttons: pull slightly toward the pointer (desktop only)
+  if (finePointer && !reduceMotion){
+    document.querySelectorAll(".btn-magnetic").forEach(function(btn){
+      btn.addEventListener("mousemove", function(e){
+        const rect = btn.getBoundingClientRect();
+        const relX = (e.clientX - rect.left) / rect.width - 0.5;
+        const relY = (e.clientY - rect.top) / rect.height - 0.5;
+        btn.style.transform = "translate(" + (relX * 12) + "px," + (relY * 10) + "px)";
+      });
+      btn.addEventListener("mouseleave", function(){ btn.style.transform = ""; });
+    });
+  }
+})();
+</script>
+
+</body>
+</html>
