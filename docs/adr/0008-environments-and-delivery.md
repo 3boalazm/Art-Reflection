@@ -246,3 +246,46 @@ order):
    (the `fra1`/`iad1` discrepancy above) and record both here.
 6. Re-run a Preview deployment: it should now migrate only its own
    branch and go green; then confirm the production deployment.
+
+## Addendum 3 (2026-12-05): strict identity checks — declared AND actual
+
+Review round 3: addendum 2's gate trusted the *declared*
+`DATABASE_ENVIRONMENT` name. Two gaps remained: production targets
+migrated with the declaration unset or set to `development`, and a
+preview that skipped migrations could still **boot at runtime against
+the production database**. Migration isolation ≠ runtime isolation.
+
+**Now enforced in code** (`scripts/vercel-build.mjs` decision table +
+boot guard in `src/lib/env.ts`, both CI-asserted):
+
+- Production migrates **only** with `DATABASE_ENVIRONMENT=production`
+  explicitly **and** the unpooled host matching `NEON_PRODUCTION_HOST`.
+  Unset/mismatched/wrong-host production builds fail closed — note this
+  means the production deploy stays red until step 4 below is done,
+  deliberately.
+- Preview migrates only with `DATABASE_ENVIRONMENT=preview` **and** both
+  configured hosts verified different from `NEON_PRODUCTION_HOST`.
+  Preview+`production`/`development` declarations fail; preview with
+  hosts known to be production fails even in the skip-migrations path.
+  The one tolerated state remains preview+unset (builds, never migrates)
+  — Vercel creates previews automatically, so failing them would break
+  every PR until the scopes below are set. It is **not** full isolation.
+- Development targets require `DATABASE_ENVIRONMENT=development` and
+  refuse known production hosts.
+- Runtime: `src/lib/env.ts` refuses to boot a preview whose pooled or
+  unpooled host is the production host (unit-tested in
+  `src/lib/env.test.ts`), and refuses a production boot declared as a
+  non-production database.
+- CI (`Vercel build (migrations)`) now asserts the full 16-case decision
+  table, the three committed migrations by name, and a planted legacy
+  `batch = -1` diagnostic: migrate must detect/preserve the marker,
+  never silently migrate past it.
+
+**Actual state vs. owner-pending** (do not conflate a green preview
+build with completed isolation): code enforcement is merged-ready;
+Neon-side isolation is still pending the dashboard actions — snapshot,
+verify + delete only the marker row, attach the Neon–Vercel integration,
+set `DATABASE_ENVIRONMENT` per scope **and** `NEON_PRODUCTION_HOST`
+(production unpooled hostname, not a secret) in both scopes, confirm
+regions. Until then previews build without migrating and production
+deploys fail closed at the identity check — both safe, neither complete.

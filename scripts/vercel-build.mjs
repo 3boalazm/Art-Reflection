@@ -3,36 +3,59 @@
  * Vercel build entry point (`pnpm vercel-build`), with database-environment
  * isolation enforced before any migration can run.
  *
- * Why this exists (2026-12-05 review round 2): a Preview deployment must
- * never migrate the production database. Until Neon preview branches are
- * attached to the Vercel project (ADR 0008 open item), Preview environment
- * variables can point at the production database — and a PR preview that
- * runs `payload migrate` could apply its migrations to production before
- * the PR is merged.
+ * Rule (ADR 0008 addenda): no preview may modify production, and no
+ * migration may touch a real database unless it belongs to an approved
+ * release. A declared environment name alone is not proof — so migrations
+ * require BOTH a matching declaration AND a verified endpoint identity:
  *
- * Rules, fail-closed:
- * - The deploy target comes from `VERCEL_ENV` (set by Vercel), falling back
- *   to `production` when `NODE_ENV=production` (local/CI production runs).
- * - `DATABASE_ENVIRONMENT` declares which database the configured
- *   connection strings point at. It must match the target when both are
- *   production/preview — a mismatch (e.g. preview target + production
- *   database) fails the build before anything runs.
- * - Migrations run only when the target is production, or when the target
- *   is preview AND `DATABASE_ENVIRONMENT=preview` is explicitly set (i.e.
- *   after Neon preview branches are attached and scoped per environment).
- *   A preview without that explicit marker builds without migrating.
+ *   target      DATABASE_ENVIRONMENT   NEON_PRODUCTION_HOST   result
+ *   ----------  ---------------------  ---------------------  ----------------
+ *   production  production             set, unpooled matches  migrate
+ *   production  anything else/unset    any                    FAIL
+ *   production  production             unset / mismatch       FAIL
+ *   preview     preview                set, hosts != prod     migrate (own branch)
+ *   preview     preview                unset (cannot verify)  FAIL
+ *   preview     production/development any                    FAIL
+ *   preview     unset                  unset                  build, skip migrate
+ *   preview     unset                  set, hosts == prod     FAIL (known prod DB)
+ *   preview     unset                  set, hosts != prod     build, skip migrate
+ *   development development            unset, or hosts != prod migrate
+ *   development production/preview     any                    FAIL
+ *   development unset                  any                    FAIL
+ *
+ * `NEON_PRODUCTION_HOST` is the production branch's *unpooled* hostname
+ * (e.g. `ep-xxx.eu-central-1.aws.neon.tech`), set in both the Production
+ * and Preview Vercel scopes. It is a hostname, not a secret. Pooled hosts
+ * (`ep-xxx-pooler.…`) are normalized by stripping `-pooler` before
+ * comparison, so pooled and unpooled strings for the same endpoint match.
+ *
+ * The preview+unset row is the one deliberate exception: Vercel creates
+ * preview deployments automatically for every PR, so until the owner sets
+ * the scope variables the preview builds without migrating (safe) instead
+ * of failing every PR. It is NOT full runtime isolation — the app runtime
+ * guard in `src/lib/env.ts` covers the boot-time side once
+ * `NEON_PRODUCTION_HOST` is known.
  *
  * `--plan` prints the decision as JSON and exits without running anything
- * (CI asserts the decision table with it). A mismatched plan still exits 1.
- *
- * Owner setup required to enable preview migrations (ADR 0008 addendum):
- * attach the Neon–Vercel integration so each preview gets its own branch,
- * and set `DATABASE_ENVIRONMENT` per Vercel environment scope
- * (production → `production`, preview → `preview`).
+ * (exit 1 when the decision is FAIL). CI asserts this table.
  */
 import { spawnSync } from "node:child_process";
 
 const VALID_DATABASE_ENVIRONMENTS = ["production", "preview", "development"];
+
+function normalizeHost(host) {
+  if (!host) return null;
+  return host.trim().toLowerCase().replace(/-pooler(?=\.)/, "");
+}
+
+function hostOf(connectionString) {
+  if (!connectionString) return null;
+  try {
+    return normalizeHost(new URL(connectionString).hostname);
+  } catch {
+    return null;
+  }
+}
 
 function resolveTarget(env) {
   if (env.VERCEL_ENV) return env.VERCEL_ENV;
@@ -43,38 +66,104 @@ function resolvePlan(env) {
   const target = resolveTarget(env);
   const rawDatabaseEnvironment = env.DATABASE_ENVIRONMENT?.trim().toLowerCase();
   const databaseEnvironment = rawDatabaseEnvironment || null;
+  const productionHost = normalizeHost(env.NEON_PRODUCTION_HOST);
+  const pooledHost = hostOf(env.DATABASE_URL);
+  const unpooledHost = hostOf(env.DATABASE_URL_UNPOOLED);
+  const hosts = { pooled: pooledHost, unpooled: unpooledHost, productionHost };
+
+  const fail = (error) => ({ target, databaseEnvironment, migrate: false, hosts, error });
 
   if (databaseEnvironment && !VALID_DATABASE_ENVIRONMENTS.includes(databaseEnvironment)) {
-    return {
-      target,
-      databaseEnvironment,
-      migrate: false,
-      error: `DATABASE_ENVIRONMENT must be one of ${VALID_DATABASE_ENVIRONMENTS.join(", ")} (got "${rawDatabaseEnvironment}")`,
-    };
+    return fail(
+      `DATABASE_ENVIRONMENT must be one of ${VALID_DATABASE_ENVIRONMENTS.join(", ")} (got "${rawDatabaseEnvironment}")`,
+    );
   }
 
-  // Explicit mismatch between where we are deploying and which database the
-  // connection strings point at: refuse before running anything.
-  if (
-    (target === "production" && databaseEnvironment === "preview") ||
-    (target === "preview" && databaseEnvironment === "production")
-  ) {
-    return {
-      target,
-      databaseEnvironment,
-      migrate: false,
-      error:
-        `Refusing to build: VERCEL_ENV=${target} but DATABASE_ENVIRONMENT=${databaseEnvironment}. ` +
-        `The configured database connection strings do not belong to this deploy target. ` +
-        `Fix the per-environment variables in Vercel (see ADR 0008 addendum) — a Preview must never migrate the production database.`,
-    };
+  const usesProductionDatabase =
+    productionHost !== null && (pooledHost === productionHost || unpooledHost === productionHost);
+
+  // Known-bad endpoint identity, whatever the declaration says.
+  if (target === "preview" && usesProductionDatabase) {
+    return fail(
+      "Refusing to build: this Preview is configured with the production database host " +
+        `(${productionHost}). A Preview must never use production credentials, not only for ` +
+        "migrations but at runtime. Point Preview at its own Neon branch (ADR 0008 addendum).",
+    );
+  }
+  if (target === "development" && usesProductionDatabase) {
+    return fail(
+      "Refusing to build: this development run is configured with the production database " +
+        `host (${productionHost}). Point DATABASE_URL at a development database.`,
+    );
   }
 
-  const migrate =
-    target === "production" ||
-    (target === "preview" && databaseEnvironment === "preview");
+  if (target === "production") {
+    if (databaseEnvironment !== "production") {
+      return fail(
+        `Refusing to migrate: production requires DATABASE_ENVIRONMENT=production explicitly ` +
+          `(got ${databaseEnvironment ?? "unset"}). Set it in the Production Vercel scope.`,
+      );
+    }
+    if (!productionHost) {
+      return fail(
+        "Refusing to migrate: NEON_PRODUCTION_HOST is not set, so the unpooled endpoint " +
+          "identity cannot be verified. Set it (production unpooled hostname) in the Production scope.",
+      );
+    }
+    if (!unpooledHost || unpooledHost !== productionHost) {
+      return fail(
+        `Refusing to migrate: DATABASE_URL_UNPOOLED host (${unpooledHost ?? "unparsable"}) does not ` +
+          `match NEON_PRODUCTION_HOST (${productionHost}).`,
+      );
+    }
+    return { target, databaseEnvironment, migrate: true, hosts };
+  }
 
-  return { target, databaseEnvironment, migrate };
+  if (target === "preview") {
+    if (databaseEnvironment === null) {
+      // Temporary tolerated state (see header): build, do not migrate.
+      return {
+        target,
+        databaseEnvironment,
+        migrate: false,
+        hosts,
+        warning:
+          "Preview database identity is undeclared (DATABASE_ENVIRONMENT unset): building " +
+          "without migrating. This is NOT full isolation — set DATABASE_ENVIRONMENT=preview " +
+          "with Neon preview branches attached (ADR 0008 addendum).",
+      };
+    }
+    if (databaseEnvironment !== "preview") {
+      return fail(
+        `Refusing to build: preview target with DATABASE_ENVIRONMENT=${databaseEnvironment}. ` +
+          "A Preview may only migrate its own preview database.",
+      );
+    }
+    if (!productionHost) {
+      return fail(
+        "Refusing to migrate: NEON_PRODUCTION_HOST is not set in the Preview scope, so the " +
+          "preview endpoint cannot be verified as different from production.",
+      );
+    }
+    // usesProductionDatabase already failed above; reaching here proves both
+    // configured hosts differ from production.
+    return { target, databaseEnvironment, migrate: true, hosts };
+  }
+
+  // development target (local deliberate runs of vercel-build)
+  if (databaseEnvironment === "production" || databaseEnvironment === "preview") {
+    return fail(
+      `Refusing to migrate: development target with DATABASE_ENVIRONMENT=${databaseEnvironment}. ` +
+        "Local runs may only migrate a development database.",
+    );
+  }
+  if (databaseEnvironment === null) {
+    return fail(
+      "Refusing to migrate: development requires DATABASE_ENVIRONMENT=development explicitly " +
+        "(set it in your local .env).",
+    );
+  }
+  return { target, databaseEnvironment, migrate: true, hosts };
 }
 
 function run(command, args, label) {
@@ -109,6 +198,9 @@ if (plan.error) {
 console.log(
   `vercel-build: target=${plan.target} databaseEnvironment=${plan.databaseEnvironment ?? "(unset)"} migrate=${plan.migrate}`,
 );
+if (plan.warning) {
+  console.warn(`WARNING: ${plan.warning}`);
+}
 
 if (plan.migrate) {
   // NODE_ENV=production is set by run() above: Payload then selects its

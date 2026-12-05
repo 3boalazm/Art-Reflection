@@ -166,8 +166,12 @@ jobs:
       DATABASE_URL_UNPOOLED: postgresql://postgres:password@localhost:5432/art_test?sslmode=disable
       PAYLOAD_SECRET: ci-build-only-not-a-real-secret
       NEXT_PUBLIC_SITE_URL: https://art-reflection.vercel.app
+      CRON_SECRET: ci-build-only-not-a-real-secret
       DATABASE_ENVIRONMENT: production
       VERCEL_ENV: production
+      # The throwaway service database is this simulated production deploy's
+      # endpoint, so it is also the declared production host for the job.
+      NEON_PRODUCTION_HOST: localhost
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -178,37 +182,60 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - name: Build plan refuses a preview target on the production database
+      # Full isolation decision table (ADR 0008 addendum 3): declared
+      # identity AND actual endpoint host must agree before anything
+      # migrates. Job env provides localhost URLs + NEON_PRODUCTION_HOST=
+      # localhost; each case overrides what it exercises.
+      - name: Build plan decision table (isolation matrix)
         run: |
-          if VERCEL_ENV=preview DATABASE_ENVIRONMENT=production node scripts/vercel-build.mjs --plan; then
-            echo "::error::preview target + production database plan must fail"
-            exit 1
-          fi
-      - name: Build plan skips migrations for an unmarked preview
-        run: |
-          plan=$(VERCEL_ENV=preview DATABASE_ENVIRONMENT= node scripts/vercel-build.mjs --plan) || { echo "::error::unmarked preview plan failed: $plan"; exit 1; }
-          echo "$plan" | grep -q '"migrate":false' || { echo "::error::unmarked preview must not migrate: $plan"; exit 1; }
-      - name: Build plan migrates for production on the production database
-        run: |
-          plan=$(node scripts/vercel-build.mjs --plan) || { echo "::error::production plan failed: $plan"; exit 1; }
-          echo "$plan" | grep -q '"migrate":true' || { echo "::error::production plan must migrate: $plan"; exit 1; }
+          plan_fails() { desc="$1"; shift; if "$@" > /tmp/plan.out 2>&1; then echo "::error::$desc: expected refusal, got: $(cat /tmp/plan.out)"; exit 1; fi; echo "ok (refused): $desc"; }
+          plan_migrates() { desc="$1"; shift; out=$("$@") || { echo "::error::$desc: plan failed: $out"; exit 1; }; echo "$out" | grep -q '"migrate":true' || { echo "::error::$desc: expected migrate:true, got: $out"; exit 1; }; echo "ok (migrates): $desc"; }
+          plan_skips() { desc="$1"; shift; out=$("$@") || { echo "::error::$desc: plan failed: $out"; exit 1; }; echo "$out" | grep -q '"migrate":false' || { echo "::error::$desc: expected migrate:false, got: $out"; exit 1; }; echo "ok (skips): $desc"; }
+          plan_migrates "production + production + matching host" env VERCEL_ENV=production DATABASE_ENVIRONMENT=production NEON_PRODUCTION_HOST=localhost node scripts/vercel-build.mjs --plan
+          plan_fails "production + unset declaration" env VERCEL_ENV=production DATABASE_ENVIRONMENT= NEON_PRODUCTION_HOST=localhost node scripts/vercel-build.mjs --plan
+          plan_fails "production + development declaration" env VERCEL_ENV=production DATABASE_ENVIRONMENT=development NEON_PRODUCTION_HOST=localhost node scripts/vercel-build.mjs --plan
+          plan_fails "production + preview declaration" env VERCEL_ENV=production DATABASE_ENVIRONMENT=preview NEON_PRODUCTION_HOST=localhost node scripts/vercel-build.mjs --plan
+          plan_fails "production + production + host mismatch" env VERCEL_ENV=production DATABASE_ENVIRONMENT=production NEON_PRODUCTION_HOST=ep-prod.example.neon.tech node scripts/vercel-build.mjs --plan
+          plan_fails "production + production + production host unset" env VERCEL_ENV=production DATABASE_ENVIRONMENT=production NEON_PRODUCTION_HOST= node scripts/vercel-build.mjs --plan
+          plan_fails "preview + production declaration" env VERCEL_ENV=preview DATABASE_ENVIRONMENT=production NEON_PRODUCTION_HOST= node scripts/vercel-build.mjs --plan
+          plan_fails "preview + development declaration" env VERCEL_ENV=preview DATABASE_ENVIRONMENT=development NEON_PRODUCTION_HOST= node scripts/vercel-build.mjs --plan
+          plan_fails "preview + preview + production host unset (cannot verify)" env VERCEL_ENV=preview DATABASE_ENVIRONMENT=preview NEON_PRODUCTION_HOST= node scripts/vercel-build.mjs --plan
+          plan_fails "preview + preview + hosts are the production host" env VERCEL_ENV=preview DATABASE_ENVIRONMENT=preview NEON_PRODUCTION_HOST=localhost node scripts/vercel-build.mjs --plan
+          plan_migrates "preview + preview + hosts differ from production" env VERCEL_ENV=preview DATABASE_ENVIRONMENT=preview NEON_PRODUCTION_HOST=ep-prod.example.neon.tech node scripts/vercel-build.mjs --plan
+          plan_skips "preview + unset declaration + production host unknown" env VERCEL_ENV=preview DATABASE_ENVIRONMENT= NEON_PRODUCTION_HOST= node scripts/vercel-build.mjs --plan
+          plan_fails "preview + unset declaration + hosts are production" env VERCEL_ENV=preview DATABASE_ENVIRONMENT= NEON_PRODUCTION_HOST=localhost node scripts/vercel-build.mjs --plan
+          plan_migrates "development + development" env VERCEL_ENV=development DATABASE_ENVIRONMENT=development NEON_PRODUCTION_HOST= node scripts/vercel-build.mjs --plan
+          plan_fails "development + production declaration" env VERCEL_ENV=development DATABASE_ENVIRONMENT=production NEON_PRODUCTION_HOST= node scripts/vercel-build.mjs --plan
+          plan_fails "development + unset declaration" env VERCEL_ENV=development DATABASE_ENVIRONMENT= NEON_PRODUCTION_HOST= node scripts/vercel-build.mjs --plan
       - name: Run the real vercel-build (migrate + next build)
         run: pnpm vercel-build
       - name: Migrations recorded once, with no dev-push marker
         run: |
           which psql >/dev/null || (sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client)
           dev_rows=$(psql "$DATABASE_URL_UNPOOLED" -tAc "SELECT count(*) FROM payload_migrations WHERE batch = -1")
-          applied=$(psql "$DATABASE_URL_UNPOOLED" -tAc "SELECT count(*) FROM payload_migrations WHERE batch > 0")
+          named=$(psql "$DATABASE_URL_UNPOOLED" -tAc "SELECT count(*) FROM payload_migrations WHERE name IN ('20261205_111414_baseline','20261205_120000_infra_conventions','20261205_143118_add_jobs_queue')")
           tables=$(psql "$DATABASE_URL_UNPOOLED" -tAc "SELECT (to_regclass('public.staff') IS NOT NULL)::text || ',' || (to_regclass('public.audit_logs') IS NOT NULL)::text")
-          echo "batch=-1 rows: $dev_rows; applied migrations: $applied; staff,audit_logs: $tables"
+          echo "batch=-1 rows: $dev_rows; named migrations applied: $named; staff,audit_logs: $tables"
           [ "$dev_rows" = "0" ] || { echo "::error::payload_migrations contains batch=-1 dev-push rows"; exit 1; }
-          [ "$applied" -ge 2 ] || { echo "::error::expected >=2 applied migrations, got $applied"; exit 1; }
+          [ "$named" = "3" ] || { echo "::error::expected baseline+infra+jobs migrations applied, got $named"; exit 1; }
           [ "$tables" = "true,true" ] || { echo "::error::staff/audit_logs tables missing: $tables"; exit 1; }
       - name: Re-running migrate is a no-op (no prompt, no new marker)
         run: |
           NODE_ENV=production pnpm exec payload migrate
           dev_rows=$(psql "$DATABASE_URL_UNPOOLED" -tAc "SELECT count(*) FROM payload_migrations WHERE batch = -1")
           [ "$dev_rows" = "0" ] || { echo "::error::batch=-1 appeared after re-running migrate"; exit 1; }
+      # Explicit diagnostic for the original production failure: plant the
+      # legacy dev-push marker, then prove migrate detects/preserves it
+      # instead of silently migrating past it. Bounded by timeout; every
+      # non-interactive outcome (cancel exit, error exit, timeout) leaves
+      # the marker in place, which is what we assert.
+      - name: Diagnostic — a legacy batch=-1 marker is detected, never silently migrated past
+        run: |
+          psql "$DATABASE_URL_UNPOOLED" -tAc "INSERT INTO payload_migrations (name, batch) VALUES ('diagnostic-dev-push-marker', -1)"
+          timeout 90 env NODE_ENV=production pnpm exec payload migrate < /dev/null > /tmp/diag.log 2>&1 || true
+          rows=$(psql "$DATABASE_URL_UNPOOLED" -tAc "SELECT count(*) FROM payload_migrations WHERE batch = -1")
+          echo "batch=-1 rows after diagnostic migrate: $rows"
+          [ "$rows" = "1" ] || { echo "::error::legacy batch=-1 marker was not preserved/detected (rows=$rows) — migrate must never silently clear it"; exit 1; }
 
   e2e:
     name: E2E tests
