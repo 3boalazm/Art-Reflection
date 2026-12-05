@@ -105,13 +105,13 @@ These describe physical things, so production and curators can change them witho
 
 | Group | Tokens (proposed) |
 |---|---|
-| Space | 4px base (Tailwind's default scale): 4 · 8 · 12 · 16 · 24 · 32 · 48 · 64 · 96 · 128. Smaller gaps inside groups, larger between groups |
+| Space | **Confirmed (D22, `DESIGN.md`):** 4px base, 4 · 8 · 12 · 16 · 24 · 32 · 40 · 48 · 64 · 96 · 128 (`DESIGN.md` adds the 40px step this table didn't list). Smaller gaps inside groups, larger between groups |
 | Layout | Columns 4 / 8 / 12 · gutters 16 / 24 / 32 · page margins 16 / 24 / 40 · content max 1440px · reading column 680px |
 | Breakpoints | `sm` 640 · `md` 768 · `lg` 1024 · `xl` 1280 · `2xl` 1440; screenshots at 360, 390, 768, 1024, 1440 |
 | Radius | `--radius-0` 0: art, frames, images, room scenes · `--radius-1` 2px: buttons, inputs, chips, tiles · `--radius-2` 6px: menus, popovers, toasts · `--radius-3` 12px: dialogs, sheet tops · swatches are circles · nested radius = outer − padding. **Home page scope only (D22):** the confirmed port uses `DESIGN.md`'s `--radius-sm/md/lg` (4/8/20px) for buttons, cards and tiles instead, and rounds the placeholder catalog cards' image corners via the card wrapper — in tension with "art is untouchable" below until `FramedArtwork` (DS-04) settles the real rule for product renders |
-| Depth | Hairlines before shadows. `--shadow-overlay: 0 12px 32px -8px rgb(28 27 25 / .18)` for drawers, sheets, popovers. Frames use the physical shadow model (§5.1) |
+| Depth | Hairlines before shadows. **Confirmed (D22, `DESIGN.md`):** three shape-specific tokens are built and in use — `--shadow-card`, `--shadow-tile`, `--shadow-frame` — not the single generic `--shadow-overlay` proposed here. `--shadow-overlay` (`0 12px 32px -8px rgb(28 27 25 / .18)`, for drawers/sheets/popovers) stays proposed: nothing built yet needs it. Frames use the physical shadow model (§5.1) |
 | Layers | Header 40 · sticky bars 30 · drawers and sheets 50 · dialogs 60 · toasts 70 |
-| Motion | `--ease-out: cubic-bezier(0.23, 1, 0.32, 1)` for entering and state changes · `--ease-in-out: cubic-bezier(0.77, 0, 0.175, 1)` for things moving on screen (re-flow, reorder) · `--dur-press` 120ms · `--dur-fast` 160ms: hover, tooltips, toggles · `--dur-base` 220ms: menus, popovers · `--dur-slow` 320ms: drawers, sheets and dialogs opening, 200ms closing · page moment ≤ 800ms in total, 60ms stagger. Under `prefers-reduced-motion: reduce`, every duration token is 0ms |
+| Motion | **`--ease-out` confirmed (D22, `DESIGN.md`) as `cubic-bezier(0.16, 1, 0.3, 1)`**, not the `(0.23, 1, 0.32, 1)` proposed here. `--ease-in-out: cubic-bezier(0.77, 0, 0.175, 1)` for things moving on screen (re-flow, reorder) — still proposed, unused. · `--dur-press` 120ms · `--dur-fast` 160ms: hover, tooltips, toggles · `--dur-base` 220ms: menus, popovers · `--dur-slow` 320ms: drawers, sheets and dialogs opening, 200ms closing · page moment ≤ 800ms in total, 60ms stagger. Under `prefers-reduced-motion: reduce`, every duration token is 0ms |
 | Icons | Lucide, 20px, stroke 1.5, `currentColor`; `aria-hidden` unless standalone. Only directional icons mirror |
 
 ## 3. Bilingual and RTL rules (component level)

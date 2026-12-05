@@ -15,6 +15,9 @@ export default defineConfig({
   test: {
     environment: "jsdom",
     include: ["src/**/*.test.{ts,tsx}"],
+    // Integration tests (F-07) need a real Postgres connection and run
+    // separately via `pnpm test:integration` (`vitest.integration.config.ts`).
+    exclude: ["**/node_modules/**", "src/**/*.integration.test.ts"],
     passWithNoTests: true,
     env: {
       // `src/lib/env.ts` throws at import time if a required var is
@@ -27,6 +30,8 @@ export default defineConfig({
       DATABASE_URL_UNPOOLED: "postgres://test:test@localhost:5432/test",
       PAYLOAD_SECRET: "test-secret-not-used-for-anything-real",
       NEXT_PUBLIC_SITE_URL: "http://localhost:3000",
+      // Required since F-07 added CRON_SECRET to serverEnv's schema.
+      CRON_SECRET: "test-secret-not-used-for-anything-real",
     },
   },
 });

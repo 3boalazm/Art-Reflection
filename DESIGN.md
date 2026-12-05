@@ -1,6 +1,8 @@
-# DESIGN.md — ART Reflection design system (F-05 seed)
+# DESIGN.md — ART Reflection design system (F-05)
 
 **Status:** confirmed from an already-built, owner-approved prototype (`.design/prototype/`), not from a fresh F-05 intake. See the decision-log row (D22) in `docs/blueprint/README.md` and `.design/brief.md` for how this came about, and the note below on how it resolved its conflict with `01-vision-and-principles.md` — read that before changing either token.
+
+**F-05 closed out, Home-page scope.** Palette, type, space, radius, elevation and motion tokens below are all confirmed (D22) and cross-referenced in `05-ui-components.md` §2. Q11 (brand identity/logo) was raised with the owner directly rather than assumed: there is no graphic logomark yet, only the text wordmark already shipped in `nav`/`footer` — the owner chose to keep it for now and revisit a full `aboalazm-brand-os` identity pass later, so this isn't an oversight. Tokens this story's Home-page scope didn't need (`--color-tile`, `--color-editorial`, `--color-focus`, `--shadow-overlay`, layout/breakpoint/layer/icon tokens) stay proposed-only in `05-ui-components.md` until a story that needs them confirms or replaces them, same as `tile`/`editorial` below.
 
 These are the only source of visual values. Components consume the role names below (via Tailwind's `@theme` block in `src/styles/globals.css`), never raw hex or off-scale sizes (CLAUDE.md).
 
@@ -45,12 +47,13 @@ This was flagged to the owner directly rather than quietly overridden; the owner
 
 Loaded through `next/font/google` (`src/app/(frontend)/[locale]/layout.tsx`), subset per script, exposed as `--font-display`, `--font-latin`, `--font-arabic` CSS variables consumed by the `@theme` block.
 
-## Space, radius, motion
+## Space, radius, elevation, motion
 
 | Group | Scale |
 |---|---|
 | Space | 4 · 8 · 12 · 16 · 24 · 32 · 40 · 48 · 64 · 96 · 128 px (`--space-1` … `--space-32`) |
 | Radius | `--radius-sm` 4px (chips, small controls) · `--radius-md` 8px (buttons, cards, tiles) · `--radius-lg` 20px (panels, section cards) — named to match Tailwind's own `rounded-*` scale, since the `s`/`e`/`l` letters it reserves for sides collide with shorter names |
+| Elevation | Hairlines (`--color-line`/`--color-line-strong`) separate surfaces before shadows do. Three shadow tokens, each for a specific physical thing, not a generic 1–5 scale: `--shadow-card` `0 24px 40px -28px rgb(0 0 0 / .35)` (catalog/artwork cards on hover) · `--shadow-tile` `0 10px 20px -12px rgb(0 0 0 / .35)` (facet tiles) · `--shadow-frame` `0 30px 60px -24px rgb(0 0 0 / .6)` (framed art lifted off a dark ground, e.g. the hero). `05-ui-components.md` §2 additionally proposes a `--shadow-overlay` for drawers/sheets/popovers/dialogs — none of those exist yet, so it stays proposed, not confirmed, until one is built |
 | Motion | `--ease-out: cubic-bezier(0.16, 1, 0.3, 1)`. Durations: 100–160ms press/hover, 220–320ms panels. Every duration drops to near-zero under `prefers-reduced-motion: reduce` |
 
 **One orchestrated entrance per page, not fade-up on every section** (this project's own design rules, `CLAUDE.md`). The Home page's one moment is the hero headline's word-by-word reveal (pure CSS, server-rendered, no JS). A continuous, low-cost marquee is not a "reveal" and stays. Scroll-triggered fade-ups on every section (as the raw prototype had) were deliberately dropped when porting — see the PR for this change.

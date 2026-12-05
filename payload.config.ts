@@ -9,6 +9,7 @@ import sharp from "sharp";
 import { AuditLogs } from "./src/collections/AuditLogs";
 import { Staff } from "./src/collections/Staff";
 import { serverEnv } from "./src/lib/env";
+import { jobsConfig } from "./src/lib/jobs/service";
 
 const filename = fileURLToPath(import.meta.url);
 const dirname = path.dirname(filename);
@@ -36,11 +37,23 @@ export default buildConfig({
       idle_in_transaction_session_timeout: 10_000,
       statement_timeout: 5_000,
     },
+    // Without this, `@payloadcms/db-postgres`'s `connect()` auto-pushes
+    // schema straight to the database whenever `NODE_ENV !== 'production'`
+    // (verified in `@payloadcms/db-postgres/dist/connect.js`) — i.e. every
+    // local `pnpm dev` run, against whatever `DATABASE_URL` is in scope.
+    // Migrations are the only sanctioned way to change schema (CLAUDE.md,
+    // ADR 0009); this closes the loophole for good rather than relying on
+    // nobody ever pointing a local dev server at the real database.
+    push: false,
   }),
   editor: lexicalEditor(),
   sharp,
   collections: [Staff, AuditLogs],
   globals: [],
+  // F-07: enables Payload's jobs queue (`payload-jobs` collection) and the
+  // transactional outbox it implements — see `src/lib/jobs/service.ts` for
+  // why `queue-self-check` is the only task registered so far.
+  jobs: jobsConfig,
   typescript: {
     outputFile: path.resolve(dirname, "src/payload-types.ts"),
   },
