@@ -18,6 +18,18 @@ const serverSchema = z.object({
   DATABASE_URL_UNPOOLED: z.string().min(1, "DATABASE_URL_UNPOOLED is required"),
   PAYLOAD_SECRET: z.string().min(1, "PAYLOAD_SECRET is required"),
 
+  // Which database the connection strings above point at. Set per Vercel
+  // environment scope (production/preview) so scripts/vercel-build.mjs can
+  // refuse to migrate when a Preview's strings point at production (ADR
+  // 0008 addendum). Optional at app boot — the build script is the
+  // enforcement point, and local development may omit it.
+  DATABASE_ENVIRONMENT: z.enum(["production", "preview", "development"]).optional(),
+
+  // The production branch's unpooled Neon hostname (not a secret), set in
+  // both Production and Preview scopes so boot-time and build-time guards
+  // can verify actual endpoint identity, not just the declared name above.
+  NEON_PRODUCTION_HOST: z.string().optional(),
+
   // Storage (Cloudflare R2) — wired up when uploads land; optional until then.
   R2_ACCOUNT_ID: z.string().optional(),
   R2_ACCESS_KEY_ID: z.string().optional(),
@@ -56,6 +68,53 @@ const serverSchema = z.object({
   WHATSAPP_TOKEN: z.string().optional(),
   WHATSAPP_PHONE_NUMBER_ID: z.string().optional(),
   WHATSAPP_APP_SECRET: z.string().optional(),
+}).superRefine((values, ctx) => {
+  // Runtime database isolation (ADR 0008 addendum 3): the build script
+  // gates migrations, but a Preview whose connection strings point at the
+  // production endpoint would still READ/WRITE production at runtime.
+  // When the production host is known, refuse to boot in that state.
+  // Missing NEON_PRODUCTION_HOST cannot be verified against — only
+  // positive mismatches fail, so local/CI databases are unaffected.
+  const normalizeHost = (host: string) =>
+    host.trim().toLowerCase().replace(/-pooler(?=\.)/, "");
+  const hostOf = (connectionString: string): string | null => {
+    try {
+      return normalizeHost(new URL(connectionString).hostname);
+    } catch {
+      return null;
+    }
+  };
+
+  const productionHost = values.NEON_PRODUCTION_HOST
+    ? normalizeHost(values.NEON_PRODUCTION_HOST)
+    : null;
+  if (productionHost) {
+    const usesProductionDatabase =
+      hostOf(values.DATABASE_URL) === productionHost ||
+      hostOf(values.DATABASE_URL_UNPOOLED) === productionHost;
+    if (process.env.VERCEL_ENV === "preview" && usesProductionDatabase) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["DATABASE_URL"],
+        message:
+          "Preview runtime is configured with the production database host " +
+          `(${productionHost}). Point Preview at its own Neon branch — a Preview must ` +
+          "never use production credentials (ADR 0008 addendum).",
+      });
+    }
+  }
+
+  if (
+    process.env.VERCEL_ENV === "production" &&
+    values.DATABASE_ENVIRONMENT &&
+    values.DATABASE_ENVIRONMENT !== "production"
+  ) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["DATABASE_ENVIRONMENT"],
+      message: `Production runtime declared DATABASE_ENVIRONMENT=${values.DATABASE_ENVIRONMENT}; expected "production".`,
+    });
+  }
 });
 
 const publicSchema = z.object({

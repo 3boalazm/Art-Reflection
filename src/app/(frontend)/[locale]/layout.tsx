@@ -1,10 +1,17 @@
 import type { Metadata } from "next";
 import { Fraunces, IBM_Plex_Sans, IBM_Plex_Sans_Arabic } from "next/font/google";
 import { NextIntlClientProvider, hasLocale } from "next-intl";
-import { getMessages, setRequestLocale } from "next-intl/server";
+import { getMessages, getTranslations, setRequestLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
 
 import { routing } from "@/i18n/routing";
+import {
+  DEFAULT_OG_IMAGE_HEIGHT,
+  DEFAULT_OG_IMAGE_PATH,
+  DEFAULT_OG_IMAGE_WIDTH,
+  SITE_NAME,
+  getSiteUrl,
+} from "@/lib/seo/site-url";
 
 import "../../../styles/globals.css";
 
@@ -34,9 +41,71 @@ export function generateStaticParams() {
   return routing.locales.map((locale) => ({ locale }));
 }
 
-export const metadata: Metadata = {
-  title: "ART Reflection",
-};
+/**
+ * Per-locale metadata (02 §5, CNT-08): canonical + hreflang alternates
+ * built from the canonical URL, Open Graph with the locale's og:locale,
+ * and a large-image Twitter card. Titles/descriptions come from the
+ * locale's own messages, never the other language's.
+ *
+ * WARNING: this is the HOME page's metadata (home canonical/title). Every
+ * new page template MUST export its own `generateMetadata` overriding
+ * title, description, canonical/alternates and OG fields — inheriting the
+ * home canonical on e.g. a product page would point crawlers at `/en`.
+ * (Review round 2, P1-when-pages-land.)
+ */
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}): Promise<Metadata> {
+  const { locale } = await params;
+  if (!hasLocale(routing.locales, locale)) {
+    return {};
+  }
+
+  const t = await getTranslations({ locale, namespace: "metadata" });
+  const siteUrl = getSiteUrl();
+  const title = t("homeTitle");
+  const description = t("homeDescription");
+  const otherLocale = locale === "ar" ? "en" : "ar";
+
+  return {
+    metadataBase: new URL(siteUrl),
+    title,
+    description,
+    alternates: {
+      canonical: `/${locale}`,
+      languages: {
+        en: "/en",
+        ar: "/ar",
+        "x-default": `/${routing.defaultLocale}`,
+      },
+    },
+    openGraph: {
+      type: "website",
+      siteName: SITE_NAME,
+      title,
+      description,
+      url: `/${locale}`,
+      locale: locale === "ar" ? "ar_EG" : "en_US",
+      alternateLocale: otherLocale === "ar" ? "ar_EG" : "en_US",
+      images: [
+        {
+          url: DEFAULT_OG_IMAGE_PATH,
+          width: DEFAULT_OG_IMAGE_WIDTH,
+          height: DEFAULT_OG_IMAGE_HEIGHT,
+          alt: title,
+        },
+      ],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+      images: [DEFAULT_OG_IMAGE_PATH],
+    },
+  };
+}
 
 export default async function LocaleLayout({
   children,

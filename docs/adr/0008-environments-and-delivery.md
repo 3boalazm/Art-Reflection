@@ -152,3 +152,140 @@ run would be make-believe, not infrastructure. This is F-04's job
   and pointing a domain at the project. None of it blocks F-04 (database
   conventions, migrations and seeds), which can proceed against the
   already-working Neon connection.
+
+## Addendum (2026-12-05): production deploy failure — dev-push marker
+
+The production deployment of `cc84e1b` failed (`pnpm run vercel-build`
+exited 13) while GitHub CI on the same commit was green, leaving the
+production alias on the previous successful deployment (`4630c21`).
+
+**Root cause** (verified in the installed `@payloadcms/drizzle@3.94.2`
+source, not guessed): `migrate()` in `dist/migrate.js` stops on an
+interactive prompt — *"It looks like you've run Payload in dev mode…
+Would you like to proceed?"* — whenever `payload_migrations` contains a
+`batch = -1` row. That row is the marker `pushDevSchema` writes after
+auto-pushing a dev schema. It exists in the production database because
+the app ran against it in dev auto-push mode before F-04 generated real
+migrations (ADR 0009). Locally the prompt could be answered `y`; in
+Vercel's non-interactive build it cannot, and plain `payload migrate`
+has no bypass flag in 3.94.2 (`--forceAcceptWarning` only reaches
+`migrate:create`/`migrate:fresh`). Setting `NODE_ENV=production` alone
+does **not** skip this prompt — it only stops new dev pushes.
+
+**Fix shipped with this addendum:**
+
+- `vercel-build` now runs `NODE_ENV=production payload migrate` first,
+  so production conditions are selected and no dev push can start.
+- `postgresAdapter({ push: false })` in `payload.config.ts`: the schema
+  only ever changes through committed migrations, in every environment.
+  Local development now runs `pnpm payload migrate` before `pnpm dev`.
+- CI gained `Build` and `E2E tests` jobs, so a green GitHub run again
+  means "builds", not just "lints and unit-tests".
+
+**One-time data cleanup still required in the production database**
+(owner, Neon SQL editor, before the next production deploy):
+
+```sql
+SELECT name, batch FROM payload_migrations ORDER BY batch;  -- expect a batch = -1 row
+DELETE FROM payload_migrations WHERE batch = -1;            -- only after confirming the real migrations are recorded with batch > 0
+```
+
+**Region discrepancy, still open:** this ADR records functions deploying
+to `fra1` by default, but the failed deployment's metadata showed
+`iad1`. The project lives in a Vercel team this record's authors cannot
+read from here; confirm the project's function region (and the Neon
+project region) in the dashboard and correct whichever is wrong —
+explicitly pinning `fra1` in `vercel.json` is **not** done blind, because
+whether a Hobby project may select a non-default region is itself
+unverified and a wrong guess could break the deploy it means to fix.
+
+## Addendum 2 (2026-12-05): preview/production database isolation
+
+Review round 2 found the sharper hazard behind the addendum above:
+Vercel **Preview** deployments run the same `vercel-build`, i.e.
+`payload migrate`, but Neon preview branches are not attached to this
+project (see "A branch per preview" above) — so preview environment
+variables point at the production database. Once CAT-01 adds migrations,
+a preview build could apply a PR's migrations to production before the
+PR merges. Deleting the `batch = -1` marker fixes the prompt; it does
+not fix this.
+
+**Rule adopted:** no preview may modify production, and no migration may
+touch a real database unless it is part of an approved release. Enforced
+in code (`scripts/vercel-build.mjs`, the `vercel-build` entry point):
+
+- Target from `VERCEL_ENV`; database identity from the new
+  `DATABASE_ENVIRONMENT` variable, set per Vercel environment scope.
+- A preview target whose database is declared `production` (or a
+  production target declared `preview`) **fails the build before running
+  anything**.
+- Migrations run only for production targets, or for preview targets
+  explicitly marked `DATABASE_ENVIRONMENT=preview`. An unmarked preview
+  builds without migrating — which is today's safe state until the
+  integration below is attached.
+- CI gained a `Vercel build (migrations)` job: against a throwaway
+  PostgreSQL service it runs the real `vercel-build`, asserts both
+  migrations are recorded with no `batch = -1` row, and re-runs migrate
+  to prove the no-op/no-prompt behavior. `--plan` mode lets CI assert the
+  decision table without building.
+
+**Owner checklist to complete the isolation** (dashboard actions, in
+order):
+
+1. Snapshot/back up the Neon production project.
+2. `SELECT name, batch FROM payload_migrations ORDER BY batch;` —
+   confirm `20261205_111414_baseline` and
+   `20261205_120000_infra_conventions` are recorded with `batch > 0`,
+   then delete only the `batch = -1` row.
+3. Attach the Neon–Vercel integration to this project so each preview
+   deployment gets its own Neon branch, with pooled + unpooled
+   connection strings scoped to Preview.
+4. Set `DATABASE_ENVIRONMENT=production` in the Production scope and
+   `DATABASE_ENVIRONMENT=preview` in the Preview scope.
+5. Confirm the Neon project region and the Vercel function region
+   (the `fra1`/`iad1` discrepancy above) and record both here.
+6. Re-run a Preview deployment: it should now migrate only its own
+   branch and go green; then confirm the production deployment.
+
+## Addendum 3 (2026-12-05): strict identity checks — declared AND actual
+
+Review round 3: addendum 2's gate trusted the *declared*
+`DATABASE_ENVIRONMENT` name. Two gaps remained: production targets
+migrated with the declaration unset or set to `development`, and a
+preview that skipped migrations could still **boot at runtime against
+the production database**. Migration isolation ≠ runtime isolation.
+
+**Now enforced in code** (`scripts/vercel-build.mjs` decision table +
+boot guard in `src/lib/env.ts`, both CI-asserted):
+
+- Production migrates **only** with `DATABASE_ENVIRONMENT=production`
+  explicitly **and** the unpooled host matching `NEON_PRODUCTION_HOST`.
+  Unset/mismatched/wrong-host production builds fail closed — note this
+  means the production deploy stays red until step 4 below is done,
+  deliberately.
+- Preview migrates only with `DATABASE_ENVIRONMENT=preview` **and** both
+  configured hosts verified different from `NEON_PRODUCTION_HOST`.
+  Preview+`production`/`development` declarations fail; preview with
+  hosts known to be production fails even in the skip-migrations path.
+  The one tolerated state remains preview+unset (builds, never migrates)
+  — Vercel creates previews automatically, so failing them would break
+  every PR until the scopes below are set. It is **not** full isolation.
+- Development targets require `DATABASE_ENVIRONMENT=development` and
+  refuse known production hosts.
+- Runtime: `src/lib/env.ts` refuses to boot a preview whose pooled or
+  unpooled host is the production host (unit-tested in
+  `src/lib/env.test.ts`), and refuses a production boot declared as a
+  non-production database.
+- CI (`Vercel build (migrations)`) now asserts the full 16-case decision
+  table, the three committed migrations by name, and a planted legacy
+  `batch = -1` diagnostic: migrate must detect/preserve the marker,
+  never silently migrate past it.
+
+**Actual state vs. owner-pending** (do not conflate a green preview
+build with completed isolation): code enforcement is merged-ready;
+Neon-side isolation is still pending the dashboard actions — snapshot,
+verify + delete only the marker row, attach the Neon–Vercel integration,
+set `DATABASE_ENVIRONMENT` per scope **and** `NEON_PRODUCTION_HOST`
+(production unpooled hostname, not a secret) in both scopes, confirm
+regions. Until then previews build without migrating and production
+deploys fail closed at the identity check — both safe, neither complete.
