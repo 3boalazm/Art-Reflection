@@ -23,19 +23,20 @@ test("/sitemap.xml is an index of the per-locale sitemaps", async ({ request }) 
   const body = await response.text();
 
   expect(body).toContain("<sitemapindex");
-  expect(body).toContain("/sitemap/0.xml");
-  expect(body).toContain("/sitemap/1.xml");
+  expect(body).toContain("/sitemap/en.xml");
+  expect(body).toContain("/sitemap/ar.xml");
 });
 
 test("each locale sitemap lists its own home URL", async ({ request }) => {
-  const en = await request.get("/sitemap/0.xml");
+  const en = await request.get("/sitemap/en.xml");
   expect(en.status()).toBe(200);
   expect(await en.text()).toContain("<loc>https://art-reflection.vercel.app/en</loc>");
 
-  const ar = await request.get("/sitemap/1.xml");
+  const ar = await request.get("/sitemap/ar.xml");
   expect(ar.status()).toBe(200);
-  // Regression: Next 16 passes the sitemap id as a Promise; not awaiting
-  // it made every locale sitemap list the default locale's URL.
+  // Regression: the metadata-route sitemap index used to fall through to
+  // [locale] (404), and a Promise-id bug made every locale sitemap list
+  // the default locale's URL. These assertions pin both.
   expect(await ar.text()).toContain("<loc>https://art-reflection.vercel.app/ar</loc>");
 });
 
