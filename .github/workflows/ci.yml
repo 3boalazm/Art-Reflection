@@ -137,6 +137,79 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
 
+  # The deployment pipeline itself, not just `next build` (review round 2):
+  # against a throwaway PostgreSQL service, run the real `vercel-build`
+  # (payload migrate on the unpooled URL, then next build) exactly as Vercel
+  # production does, and prove migrations apply non-interactively with no
+  # dev-push `batch = -1` marker. Also asserts the build plan's isolation
+  # rules: a preview target on the production database must refuse, and an
+  # unmarked preview must not migrate at all.
+  vercel-build:
+    name: Vercel build (migrations)
+    needs: install
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: password
+          POSTGRES_DB: art_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://postgres:password@localhost:5432/art_test?sslmode=disable
+      DATABASE_URL_UNPOOLED: postgresql://postgres:password@localhost:5432/art_test?sslmode=disable
+      PAYLOAD_SECRET: ci-build-only-not-a-real-secret
+      NEXT_PUBLIC_SITE_URL: https://art-reflection.vercel.app
+      DATABASE_ENVIRONMENT: production
+      VERCEL_ENV: production
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.26.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Build plan refuses a preview target on the production database
+        run: |
+          if VERCEL_ENV=preview DATABASE_ENVIRONMENT=production node scripts/vercel-build.mjs --plan; then
+            echo "::error::preview target + production database plan must fail"
+            exit 1
+          fi
+      - name: Build plan skips migrations for an unmarked preview
+        run: |
+          plan=$(VERCEL_ENV=preview DATABASE_ENVIRONMENT= node scripts/vercel-build.mjs --plan) || { echo "::error::unmarked preview plan failed: $plan"; exit 1; }
+          echo "$plan" | grep -q '"migrate":false' || { echo "::error::unmarked preview must not migrate: $plan"; exit 1; }
+      - name: Build plan migrates for production on the production database
+        run: |
+          plan=$(node scripts/vercel-build.mjs --plan) || { echo "::error::production plan failed: $plan"; exit 1; }
+          echo "$plan" | grep -q '"migrate":true' || { echo "::error::production plan must migrate: $plan"; exit 1; }
+      - name: Run the real vercel-build (migrate + next build)
+        run: pnpm vercel-build
+      - name: Migrations recorded once, with no dev-push marker
+        run: |
+          which psql >/dev/null || (sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client)
+          dev_rows=$(psql "$DATABASE_URL_UNPOOLED" -tAc "SELECT count(*) FROM payload_migrations WHERE batch = -1")
+          applied=$(psql "$DATABASE_URL_UNPOOLED" -tAc "SELECT count(*) FROM payload_migrations WHERE batch > 0")
+          tables=$(psql "$DATABASE_URL_UNPOOLED" -tAc "SELECT (to_regclass('public.staff') IS NOT NULL)::text || ',' || (to_regclass('public.audit_logs') IS NOT NULL)::text")
+          echo "batch=-1 rows: $dev_rows; applied migrations: $applied; staff,audit_logs: $tables"
+          [ "$dev_rows" = "0" ] || { echo "::error::payload_migrations contains batch=-1 dev-push rows"; exit 1; }
+          [ "$applied" -ge 2 ] || { echo "::error::expected >=2 applied migrations, got $applied"; exit 1; }
+          [ "$tables" = "true,true" ] || { echo "::error::staff/audit_logs tables missing: $tables"; exit 1; }
+      - name: Re-running migrate is a no-op (no prompt, no new marker)
+        run: |
+          NODE_ENV=production pnpm exec payload migrate
+          dev_rows=$(psql "$DATABASE_URL_UNPOOLED" -tAc "SELECT count(*) FROM payload_migrations WHERE batch = -1")
+          [ "$dev_rows" = "0" ] || { echo "::error::batch=-1 appeared after re-running migrate"; exit 1; }
+
   e2e:
     name: E2E tests
     needs: build

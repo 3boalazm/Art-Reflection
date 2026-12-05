@@ -16,11 +16,15 @@ const FALLBACK_SITE_URL = "https://art-reflection.vercel.app";
 export const SITE_NAME = "ART Reflection";
 
 /**
- * Interim social-card image: an existing collection piece until generated
- * 1200×630 OG images land with the catalog (02 §5). Path only — resolve it
- * against `metadataBase` (or `getSiteUrl()`) at the call site.
+ * Default social-card image: a dedicated 1200×630 JPEG derivative of the
+ * "Nile at Dusk" artwork (center cover-crop via sharp, ~31 KB — the source
+ * webp is 3.3 MB and must never be served as the card image, 02 §5).
+ * Regenerate per artwork when catalog OG generation lands. Path only —
+ * resolve it against `metadataBase` (or `getSiteUrl()`) at the call site.
  */
-export const DEFAULT_OG_IMAGE_PATH = "/images/art/nile-at-dusk.webp";
+export const DEFAULT_OG_IMAGE_PATH = "/images/og/default.jpg";
+export const DEFAULT_OG_IMAGE_WIDTH = 1200;
+export const DEFAULT_OG_IMAGE_HEIGHT = 630;
 
 export function getSiteUrl(): string {
   const raw = process.env.NEXT_PUBLIC_SITE_URL?.trim();

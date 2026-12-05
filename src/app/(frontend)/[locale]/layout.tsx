@@ -5,7 +5,13 @@ import { getMessages, getTranslations, setRequestLocale } from "next-intl/server
 import { notFound } from "next/navigation";
 
 import { routing } from "@/i18n/routing";
-import { DEFAULT_OG_IMAGE_PATH, SITE_NAME, getSiteUrl } from "@/lib/seo/site-url";
+import {
+  DEFAULT_OG_IMAGE_HEIGHT,
+  DEFAULT_OG_IMAGE_PATH,
+  DEFAULT_OG_IMAGE_WIDTH,
+  SITE_NAME,
+  getSiteUrl,
+} from "@/lib/seo/site-url";
 
 import "../../../styles/globals.css";
 
@@ -40,6 +46,12 @@ export function generateStaticParams() {
  * built from the canonical URL, Open Graph with the locale's og:locale,
  * and a large-image Twitter card. Titles/descriptions come from the
  * locale's own messages, never the other language's.
+ *
+ * WARNING: this is the HOME page's metadata (home canonical/title). Every
+ * new page template MUST export its own `generateMetadata` overriding
+ * title, description, canonical/alternates and OG fields — inheriting the
+ * home canonical on e.g. a product page would point crawlers at `/en`.
+ * (Review round 2, P1-when-pages-land.)
  */
 export async function generateMetadata({
   params,
@@ -77,7 +89,14 @@ export async function generateMetadata({
       url: `/${locale}`,
       locale: locale === "ar" ? "ar_EG" : "en_US",
       alternateLocale: otherLocale === "ar" ? "ar_EG" : "en_US",
-      images: [{ url: DEFAULT_OG_IMAGE_PATH, alt: title }],
+      images: [
+        {
+          url: DEFAULT_OG_IMAGE_PATH,
+          width: DEFAULT_OG_IMAGE_WIDTH,
+          height: DEFAULT_OG_IMAGE_HEIGHT,
+          alt: title,
+        },
+      ],
     },
     twitter: {
       card: "summary_large_image",

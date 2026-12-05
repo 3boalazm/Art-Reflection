@@ -38,13 +38,16 @@ export function buildSitemapIndex(siteUrl: string, locales: readonly string[]): 
  * One locale's sitemap document. Only the home page exists today, so it
  * lists just that URL (with en/ar/x-default alternates); catalog entries
  * join here as collections land — canonical, indexable 200 URLs only.
+ *
+ * No `<lastmod>` yet: the home page has no real modified date, and stamping
+ * "now" on every request would tell crawlers the page changed on every
+ * visit. Add lastmod when entries carry a real updated-at (artworks will).
  */
 export function buildLocaleSitemap(
   siteUrl: string,
   locale: string,
   locales: readonly string[],
   defaultLocale: string,
-  lastModified: Date,
 ): string {
   const alternates = [
     ...locales.map(
@@ -60,7 +63,6 @@ export function buildLocaleSitemap(
     `<url>\n` +
     `<loc>${escapeXml(siteUrl)}/${locale}</loc>\n` +
     `${alternates}\n` +
-    `<lastmod>${lastModified.toISOString()}</lastmod>\n` +
     `</url>\n</urlset>\n`
   );
 }

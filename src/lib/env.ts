@@ -18,6 +18,13 @@ const serverSchema = z.object({
   DATABASE_URL_UNPOOLED: z.string().min(1, "DATABASE_URL_UNPOOLED is required"),
   PAYLOAD_SECRET: z.string().min(1, "PAYLOAD_SECRET is required"),
 
+  // Which database the connection strings above point at. Set per Vercel
+  // environment scope (production/preview) so scripts/vercel-build.mjs can
+  // refuse to migrate when a Preview's strings point at production (ADR
+  // 0008 addendum). Optional at app boot — the build script is the
+  // enforcement point, and local development may omit it.
+  DATABASE_ENVIRONMENT: z.enum(["production", "preview", "development"]).optional(),
+
   // Storage (Cloudflare R2) — wired up when uploads land; optional until then.
   R2_ACCOUNT_ID: z.string().optional(),
   R2_ACCESS_KEY_ID: z.string().optional(),

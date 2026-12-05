@@ -15,22 +15,18 @@ describe("buildSitemapIndex", () => {
 });
 
 describe("buildLocaleSitemap", () => {
-  const lastModified = new Date("2026-12-05T00:00:00.000Z");
-
   it("lists its own locale home as the loc (regression: every locale once listed the default)", () => {
-    expect(buildLocaleSitemap(SITE, "ar", LOCALES, "en", lastModified)).toContain(
-      `<loc>${SITE}/ar</loc>`,
-    );
-    expect(buildLocaleSitemap(SITE, "en", LOCALES, "en", lastModified)).toContain(
-      `<loc>${SITE}/en</loc>`,
-    );
+    expect(buildLocaleSitemap(SITE, "ar", LOCALES, "en")).toContain(`<loc>${SITE}/ar</loc>`);
+    expect(buildLocaleSitemap(SITE, "en", LOCALES, "en")).toContain(`<loc>${SITE}/en</loc>`);
   });
 
-  it("carries en, ar and x-default alternates", () => {
-    const xml = buildLocaleSitemap(SITE, "ar", LOCALES, "en", lastModified);
+  it("carries en, ar and x-default alternates, and no fabricated lastmod", () => {
+    const xml = buildLocaleSitemap(SITE, "ar", LOCALES, "en");
     expect(xml).toContain(`hreflang="en" href="${SITE}/en"`);
     expect(xml).toContain(`hreflang="ar" href="${SITE}/ar"`);
     expect(xml).toContain(`hreflang="x-default" href="${SITE}/en"`);
-    expect(xml).toContain("<lastmod>2026-12-05T00:00:00.000Z</lastmod>");
+    // No real modified date exists for the home page yet; stamping "now"
+    // on every request would mislead crawlers (review round 2, P2).
+    expect(xml).not.toContain("<lastmod>");
   });
 });

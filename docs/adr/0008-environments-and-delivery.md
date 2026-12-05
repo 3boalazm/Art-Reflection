@@ -198,3 +198,51 @@ project region) in the dashboard and correct whichever is wrong —
 explicitly pinning `fra1` in `vercel.json` is **not** done blind, because
 whether a Hobby project may select a non-default region is itself
 unverified and a wrong guess could break the deploy it means to fix.
+
+## Addendum 2 (2026-12-05): preview/production database isolation
+
+Review round 2 found the sharper hazard behind the addendum above:
+Vercel **Preview** deployments run the same `vercel-build`, i.e.
+`payload migrate`, but Neon preview branches are not attached to this
+project (see "A branch per preview" above) — so preview environment
+variables point at the production database. Once CAT-01 adds migrations,
+a preview build could apply a PR's migrations to production before the
+PR merges. Deleting the `batch = -1` marker fixes the prompt; it does
+not fix this.
+
+**Rule adopted:** no preview may modify production, and no migration may
+touch a real database unless it is part of an approved release. Enforced
+in code (`scripts/vercel-build.mjs`, the `vercel-build` entry point):
+
+- Target from `VERCEL_ENV`; database identity from the new
+  `DATABASE_ENVIRONMENT` variable, set per Vercel environment scope.
+- A preview target whose database is declared `production` (or a
+  production target declared `preview`) **fails the build before running
+  anything**.
+- Migrations run only for production targets, or for preview targets
+  explicitly marked `DATABASE_ENVIRONMENT=preview`. An unmarked preview
+  builds without migrating — which is today's safe state until the
+  integration below is attached.
+- CI gained a `Vercel build (migrations)` job: against a throwaway
+  PostgreSQL service it runs the real `vercel-build`, asserts both
+  migrations are recorded with no `batch = -1` row, and re-runs migrate
+  to prove the no-op/no-prompt behavior. `--plan` mode lets CI assert the
+  decision table without building.
+
+**Owner checklist to complete the isolation** (dashboard actions, in
+order):
+
+1. Snapshot/back up the Neon production project.
+2. `SELECT name, batch FROM payload_migrations ORDER BY batch;` —
+   confirm `20261205_111414_baseline` and
+   `20261205_120000_infra_conventions` are recorded with `batch > 0`,
+   then delete only the `batch = -1` row.
+3. Attach the Neon–Vercel integration to this project so each preview
+   deployment gets its own Neon branch, with pooled + unpooled
+   connection strings scoped to Preview.
+4. Set `DATABASE_ENVIRONMENT=production` in the Production scope and
+   `DATABASE_ENVIRONMENT=preview` in the Preview scope.
+5. Confirm the Neon project region and the Vercel function region
+   (the `fra1`/`iad1` discrepancy above) and record both here.
+6. Re-run a Preview deployment: it should now migrate only its own
+   branch and go green; then confirm the production deployment.
