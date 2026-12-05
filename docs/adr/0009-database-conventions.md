@@ -202,6 +202,21 @@ changes take effect:
   account, which is the kind of action this project's own tooling asks a
   person to confirm rather than run unattended.
 
+**Update:** the migrate-before-deploy step now exists. `package.json` has a
+`vercel-build` script (`payload migrate && next build`) — Vercel runs this
+instead of the plain `build` script when it's present (documented Vercel
+convention), so every deploy applies pending migrations first, using
+Vercel's own injected environment. This keeps the real connection string
+inside Vercel's build environment; it is never pulled into a contributor's
+shell or this session. `DATABASE_URL` was also found marked **Sensitive** in
+Vercel (its value can't be read back by anyone, CLI included, once set —
+by design), and at the time of writing `DATABASE_URL_UNPOOLED` does not yet
+exist in any Vercel environment: the project owner still needs to add it
+(from Neon's own dashboard, which holds the real values) before the first
+migrate-on-deploy can succeed. `pnpm db:seed` is deliberately left out of
+`vercel-build` — it creates an account and this project's own tooling
+requires a person to run that, not an unattended deploy step.
+
 ## Alternatives
 
 - **Hand-write the baseline migration's SQL instead of generating it:**

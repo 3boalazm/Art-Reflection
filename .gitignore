@@ -30,3 +30,5 @@ src/payload-types.ts
 
 # azm CLI local cache/session state (not shared project config)
 .azm/
+.vercel
+.env*
