@@ -1,0 +1,154 @@
+# ADR 0008: Environments and delivery — real state, F-03
+
+Date: 2026-12-05   Status: accepted (partial — see open items)
+
+## Context
+
+F-03 (08 §1, §13) asks for the full production environment: a Vercel Pro
+project, Neon Postgres with a branch per preview, Cloudflare R2 buckets,
+Upstash Redis, Sentry, a log drain, external uptime checks, preview seeding,
+a migrate-before-deploy pipeline, and one canonical host with HSTS.
+
+Most of these are third-party accounts and billing decisions, not code —
+they need the project owner's own dashboard access and payment method, which
+this record cannot act on. This ADR states, honestly, what is real today,
+what this story actually shipped, and what is still open and whose decision
+it is.
+
+## Decision
+
+Ship the piece that is genuinely code and safe to do without the owner's
+further input — Sentry error monitoring — and record the real state of
+everything else rather than build against placeholder or absent credentials.
+
+### Vercel — Hobby plan today
+
+The project (`art-reflection`, team `mustafa-aboalazm-s-projects`) is on
+Vercel's Hobby plan. The blueprint requires Pro for commercial use and
+minute-level Cron (08 §1). **Open item, owner's call:** upgrade to Pro —
+this is a billing decision with a monthly cost, not something to do
+silently. Functions already deploy to `fra1` by default (no explicit
+region override needed on Hobby either); re-confirm this once Pro-only
+settings (if any) are configured.
+
+### Neon (Postgres) — real, already connected
+
+`DATABASE_URL` and `DATABASE_URL_UNPOOLED` are already set on the Vercel
+project with real values (comments: "Neon pooled connection string" /
+"Neon direct connection, for migrations"). The app has booted against this
+database since F-01, and F-01/F-02 are live on it. Neon is also connected
+as a Vercel Marketplace integration at the team level, free tier, with
+Frankfurt (`fra1`) among its supported regions — matching the spec's
+requirement to host the database in Frankfurt, next to the `fra1`
+functions. Nobody who worked on this story had access to the Neon
+dashboard itself, so the project's actual configured region could not be
+read back directly from the connection string (its value is encrypted in
+Vercel, and this story did not decrypt it) — next time someone has
+dashboard access, confirm the Neon project region shows `fra1` (Frankfurt)
+and record it here.
+
+**A branch per preview** (Neon–Vercel integration) is not yet attached to
+this specific project — the integration exists at the team level
+(`projects: []`) but hasn't been connected to `art-reflection` yet. Open
+item for the owner: attach it from the Vercel Storage tab (a few clicks,
+no new account needed, still free tier).
+
+### R2 (Cloudflare) — env var slots exist, values are placeholders
+
+`R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`,
+`R2_PUBLIC_BUCKET`, `R2_PRIVATE_BUCKET` and `NEXT_PUBLIC_MEDIA_URL` already
+exist on Vercel with descriptive comments, but the owner confirmed directly
+that these are empty placeholders, not real Cloudflare credentials yet.
+
+Payload also has no uploads-enabled collection yet — no `Media` collection
+exists in `src/collections/` — so there is nothing in the app that would
+use R2 today. This story deliberately does **not** install
+`@payloadcms/storage-s3` or wire any storage adapter: doing so against
+empty credentials risks breaking Payload's boot for no benefit, and wiring
+a provider with no caller is exactly the premature-abstraction CLAUDE.md
+warns against. **Open items, owner's call:** create the public bucket
+(behind `media.{domain}`, once a domain exists) and the private bucket,
+with CORS allowing direct uploads only from the site's own origins, and put
+the real credentials in the existing env var slots. The storage adapter
+itself is deferred to whichever story first adds an uploads collection
+(CAT-02/CAT-03 are the likely candidates).
+
+### Upstash Redis — connected at the team level, not attached here
+
+Upstash is connected as a Vercel Marketplace integration at the team
+level, free tier, same as Neon — but not yet attached to this project.
+`UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` exist as env var
+slots with no descriptive comment, almost certainly empty placeholders.
+
+There is no rate-limited endpoint anywhere in the codebase yet (no auth, no
+checkout, no webhook handler) for `@upstash/ratelimit` (ADR 0007) to
+protect. This story does not add the rate-limiting library — there is
+nothing for it to call. **Open items:** attach the integration to this
+project from the Storage tab, and wire `@upstash/ratelimit` into the first
+story that adds a sensitive endpoint (E07/E08: auth, checkout, webhooks).
+
+### Sentry — wired in this story
+
+`@sentry/nextjs` is installed and configured for this Next.js 16 App
+Router project: client, server and edge runtimes, releases tagged with the
+Vercel-provided git commit SHA, and source-map upload that is a no-op
+without a configured auth token. See the pull request for the exact files.
+The SDK is designed to no-op safely with an empty or missing DSN, so this
+is safe to ship regardless of whether the existing `SENTRY_DSN` /
+`NEXT_PUBLIC_SENTRY_DSN` values turn out to be real — the owner was not
+sure either way. **Open item:** after the next deploy, check the Sentry
+dashboard (sentry.io) to confirm whether events and releases are actually
+showing up; if `SENTRY_DSN` is empty, create a Sentry project and set it.
+
+### Log drain and external uptime checks — not connected
+
+Nothing is connected yet, and no vendor has been chosen. **Open item,
+owner's call** — realistic options to pick from, not a recommendation:
+
+- Log drain: Better Stack, Axiom, or Datadog (all have a Vercel log-drain
+  integration).
+- External uptime checks: UptimeRobot, Better Stack, or Checkly.
+
+### Domain, canonical host and HSTS — deferred
+
+The project has no custom domain yet, only the default `*.vercel.app`
+ones. "One canonical host with 301 redirects, HSTS on" (08 §13) needs a
+real domain first. **Open item:** once a domain is bought/pointed at the
+project, add it in Vercel, set it as the canonical production domain, and
+confirm HSTS and the 301 redirect from any secondary domain/alias.
+
+### Preview seeding and the migrate-before-deploy pipeline — not yet, by design
+
+08 §13's pipeline (`… → payload migrate (unpooled URL, lock_timeout) →
+trigger the production deploy …`) and "preview deployments are seeded
+automatically" both depend on `src/migrations/` actually containing
+migrations. It doesn't yet — `src/migrations/.gitkeep` is still the only
+file there. Building a migrate/seed pipeline step with nothing for it to
+run would be make-believe, not infrastructure. This is F-04's job
+(database conventions, migrations and seeds), not F-03's to fake.
+
+## Alternatives
+
+- **Provision Neon/Upstash/R2/Sentry resources directly via this session's
+  tools, since Neon and Upstash are already Vercel Marketplace
+  integrations:** rejected for this pass. No tool here exposes a way to
+  provision a Neon database or an Upstash store through the Vercel API —
+  only Vercel's own Blob storage has a dedicated creation tool — and
+  creating any new resource, account or credential is the owner's decision
+  to make and authorize per action, not something to do silently even
+  where a tool existed.
+- **Build the rate-limiting and R2 storage-adapter code now, ready for real
+  credentials later:** rejected — there is no caller for either yet
+  (no sensitive endpoint, no uploads collection), so the code would be
+  unused abstraction with nothing to test it against.
+
+## Consequences
+
+- Error monitoring exists from this point on, even before every other
+  piece of F-03's infrastructure is real.
+- The remaining F-03 work is entirely the owner's: a Vercel plan upgrade
+  (billing), real R2 credentials, attaching the Upstash integration,
+  confirming the Sentry DSN, choosing a log-drain and uptime-check vendor,
+  and pointing a domain at the project. None of it blocks F-04 (database
+  conventions, migrations and seeds), which can proceed against the
+  already-working Neon connection.

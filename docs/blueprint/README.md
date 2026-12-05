@@ -51,7 +51,7 @@ The root [`CLAUDE.md`](../../CLAUDE.md) holds the rules Claude Code follows in e
 | D02 | A curated gallery wall and a customer's Studio design are the same object: a `WallDesign`. | P1 gallery walls build the layout engine and renderer that the P2 Studio reuses; one cart path for both. | Proposed |
 | D03 | Configurations (size × frame × mount) are computed from a price matrix, not stored as per-artwork variants. | Avoids ~40 variants per artwork; one place to change prices; one function serves product pages, walls, cart and checkout. | Proposed |
 | D04 | Units: integer millimetres. Money: integer minor units (EGP piasters). Percentages: basis points. | No float rounding errors; production already works in millimetres. | Proposed |
-| D05 | Stack: Next.js + Payload CMS 3 + PostgreSQL in TypeScript, hosted on Vercel + Neon + Cloudflare R2. | One codebase gives storefront, API and a generated, localized admin; full control of pricing, walls, Studio and Egyptian checkout. See [08 › Stack](08-tech-architecture.md). | **Proposed — confirm** |
+| D05 | Stack: Next.js + Payload CMS 3 + PostgreSQL in TypeScript, hosted on Vercel + Neon + Cloudflare R2. | One codebase gives storefront, API and a generated, localized admin; full control of pricing, walls, Studio and Egyptian checkout. See [08 › Stack](08-tech-architecture.md). Confirmed by implementation, not just proposal: F-01 and F-02 have both shipped on exactly this stack, with a real Neon-backed Vercel deployment live since F-01. See [ADR 0001](../adr/0001-stack.md). | **Accepted (confirmed by implementation)** |
 | D06 | `ar` and `en` are both first-class. Every page lives under `/ar` or `/en`; slugs are shared ASCII; `/` negotiates by cookie, then browser language, then `en`. | Arabic is never an afterthought; ASCII links survive WhatsApp sharing. | **Proposed — confirm default** |
 | D07 | Western digits (0–9) in both languages for prices, sizes, dates and order numbers. | One numeral system across product, packing slips and courier labels. | **Proposed — confirm** |
 | D08 | Print sizes A4 / A3 / A2 (ISO 216). A mounted print uses the next ISO frame size up (A4→A3, A3→A2, A2→A1). | Standard frames and boards; mount borders stay proportional; simpler stock. | **Proposed — confirm with production** |
@@ -76,7 +76,7 @@ Owners answer these before the stories they block start.
 
 | # | Question | Blocks |
 |---|---|---|
-| Q1 | Confirm the stack (D05), or name a preferred platform. | Sprint 0: F-01, F-03 |
+| Q1 | Confirm the stack (D05), or name a preferred platform. — **Answered**: D05 stands, confirmed by F-01/F-02 shipping on it; see [ADR 0001](../adr/0001-stack.md). | Sprint 0: F-01, F-03 |
 | Q2 | First-visit default language, and the Arabic register for interface copy (simple Modern Standard Arabic or Egyptian colloquial). | F-02, QA-06, all copy |
 | Q3 | Production model: in-house printing and framing, a partner lab, or mixed? Daily capacity? | PDP-03, ADM-05 |
 | Q4 | Final sizes, frame profiles (face width, depth, material, color), mount colors, glazing, suppliers and their lead times. | PRC-01, DS-04 |
