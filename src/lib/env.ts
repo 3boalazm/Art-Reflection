@@ -40,7 +40,9 @@ const serverSchema = z.object({
   BETTER_AUTH_SECRET: z.string().optional(),
   UPSTASH_REDIS_REST_URL: z.string().optional(),
   UPSTASH_REDIS_REST_TOKEN: z.string().optional(),
-  CRON_SECRET: z.string().optional(),
+
+  // Required from F-07: every `/api/cron/*` route checks this bearer token.
+  CRON_SECRET: z.string().min(1, "CRON_SECRET is required"),
 
   // Monitoring and analytics — connected in F-03.
   SENTRY_DSN: z.string().optional(),
