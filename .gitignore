@@ -32,3 +32,7 @@ src/payload-types.ts
 .azm/
 .vercel
 .env*
+
+# @sentry/nextjs generates this managed-tunnel route into src/app on every
+# build (F-06) — a build artifact, not source.
+src/app/sentry-tunnel/
