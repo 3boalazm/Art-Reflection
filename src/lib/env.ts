@@ -46,6 +46,9 @@ const serverSchema = z.object({
   SENTRY_DSN: z.string().optional(),
   META_CAPI_TOKEN: z.string().optional(),
 
+  // Dev tooling — used only by `scripts/seed.ts` (F-04).
+  SEED_OWNER_PASSWORD: z.string().optional(),
+
   // P2 — not used in P1.
   ANTHROPIC_API_KEY: z.string().optional(),
   WHATSAPP_TOKEN: z.string().optional(),
