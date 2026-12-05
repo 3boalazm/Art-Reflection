@@ -94,5 +94,32 @@
     "shop": "Shop",
     "studio": "Wall Studio",
     "contact": "Contact"
+  },
+  "devKit": {
+    "title": "Design kit",
+    "subtitle": "DESIGN.md's tokens and this project's shared components, shown in both directions. Never built in production.",
+    "colorsHeading": "Color roles",
+    "colorsCaption": "Hex values are read from DESIGN.md directly, not copied by hand.",
+    "contrastHeading": "Text and control contrast (WCAG AA)",
+    "contrastCaption": "Every ratio below is computed live from DESIGN.md's hex values — the same check src/lib/design-tokens/design-tokens.sync.test.ts runs in CI.",
+    "contrastTableFg": "Foreground",
+    "contrastTableBg": "Background",
+    "contrastTableRatio": "Ratio",
+    "contrastTableMin": "Needs",
+    "contrastPass": "Pass",
+    "contrastFail": "Fail",
+    "typeHeading": "Type",
+    "typeCaption": "The three confirmed families (DESIGN.md). The full per-role size scale (05 §3) is still proposed, pending a later story.",
+    "typeFamilyDisplay": "Display — Fraunces, italic, weights 500–600",
+    "typeFamilyLatin": "UI / body (Latin) — IBM Plex Sans, weights 400–700",
+    "typeFamilyArabic": "UI / body (Arabic) — IBM Plex Sans Arabic, weights 400–700",
+    "spaceHeading": "Space",
+    "radiusHeading": "Radius",
+    "shadowHeading": "Elevation",
+    "componentsHeading": "Components",
+    "componentsCaption": "Every shared component ships a kit entry here (05 §1 rule 11). Only two exist so far — DS-02's Foundations haven't landed yet.",
+    "panelEn": "English · ltr",
+    "panelAr": "Arabic · rtl",
+    "sampleText": "Framed art, made for Egyptian homes"
   }
 }

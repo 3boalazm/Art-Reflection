@@ -1,7 +1,7 @@
 import Image from "next/image";
 import { getLocale, getTranslations } from "next-intl/server";
 
-import { getHomeArtwork, roomTiles } from "@/components/content/home-mock-data";
+import { getHomeArtwork, roomTileGradients, roomTiles } from "@/components/content/home-mock-data";
 
 export async function RoomsSection() {
   const locale = (await getLocale()) as "en" | "ar";
@@ -9,10 +9,6 @@ export async function RoomsSection() {
   const isArabic = locale === "ar";
 
   const tileLabels = { a: t("tileA"), b: t("tileB") };
-  const tileGradient = {
-    a: "radial-gradient(130% 130% at 15% 0%, #3A332A 0%, #1B1711 70%)",
-    b: "radial-gradient(130% 130% at 85% 0%, #7A2B22 0%, #231512 70%)",
-  };
 
   return (
     <section id="rooms" className="bg-dark py-24 text-on-dark">
@@ -39,7 +35,7 @@ export async function RoomsSection() {
                 className={`relative flex min-h-80 items-end overflow-hidden rounded-lg p-8 transition-transform duration-200 ease-out hover:-translate-y-1 ${
                   tile.id === "a" ? "md:min-h-[420px]" : ""
                 }`}
-                style={{ background: tileGradient[tile.id] }}
+                style={{ background: roomTileGradients[tile.id] }}
               >
                 <Image
                   src={`/images/art/${work.image}`}
