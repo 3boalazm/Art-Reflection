@@ -33,6 +33,6 @@ src/payload-types.ts
 .vercel
 .env*
 
-# @sentry/nextjs regenerates this build artifact into the source tree on
-# every build (observed independently while verifying F-07; not committed).
+# @sentry/nextjs generates this managed-tunnel route into src/app on every
+# build (F-06) — a build artifact, not source.
 src/app/sentry-tunnel/
