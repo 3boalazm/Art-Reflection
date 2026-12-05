@@ -12,9 +12,13 @@ the request is retried (D19).
 ## Decision
 
 Every side effect is enqueued as a Payload job in the same transaction as
-the change it follows. Vercel Cron (every minute) and Next's `after()` both
-run the queue. Each job handler is idempotent: safe to run twice for the
-same input, keyed the way its provider expects (06, D19).
+the change it follows. Vercel Cron and Next's `after()` both run the
+queue — `after()` is the real-time path on every request that enqueues a
+job; Vercel Cron is the catch-up safety net, at whatever cadence the
+project's Vercel plan allows (see "Verification — F-07": daily on the
+current Hobby plan, every minute once the project moves to Pro). Each job
+handler is idempotent: safe to run twice for the same input, keyed the way
+its provider expects (06, D19).
 
 ## Verification — F-07
 
@@ -56,10 +60,20 @@ its own task:
   plugin reads to automatically wrap the route's request span with a cron
   monitor check-in (`next.config.ts`'s `_experimental.vercelCronsMonitoring`,
   verified in `@sentry/nextjs`'s own build-time config code) — no
-  `Sentry.captureCheckIn` call needed in the route itself. **Flagged, not
-  verified:** an every-minute Vercel Cron schedule needs at least a Pro
-  plan; this project's actual plan tier wasn't checked as part of this
-  story.
+  `Sentry.captureCheckIn` call needed in the route itself. **Resolved
+  after a real failed deployment:** an every-minute Vercel Cron schedule
+  needs at least a Pro plan; this project's actual account is Hobby, and
+  Vercel's own build step refused the deploy outright ("Hobby accounts are
+  limited to daily cron jobs... Upgrade to the Pro plan to unlock all Cron
+  Jobs features on Vercel"). The owner chose, for now, to run
+  `vercel.json`'s cron daily (`0 0 * * *`) rather than upgrade the plan.
+  This is a real, owner-confirmed gap from 08 §5's "every minute": the
+  primary delivery path stays real-time regardless (`after()` runs the
+  queue on every request that enqueues a job), but a job whose `after()`
+  run never completed now waits up to 24 hours for the daily catch-up
+  instead of up to one minute. Moving the project to Vercel Pro and
+  changing `vercel.json`'s schedule back to `* * * * *` restores the
+  spec's cadence exactly; no other code changes are needed to do that.
 - **`src/lib/jobs/cairo-time.ts`** resolves Egypt's current local hour from
   the `Africa/Cairo` IANA zone through `Intl`, rather than hand-coding a
   fixed UTC offset or the DST calendar rule. Egypt's DST rule (Law No.

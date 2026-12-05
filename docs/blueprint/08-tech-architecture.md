@@ -248,7 +248,7 @@ Verify the secret or signature, deduplicate in `webhook-events`, then map the co
 
 | Schedule | Job |
 |---|---|
-| Every minute | Run the jobs queue. A request that queues a job also triggers a run with `after()`, so emails don't wait for the cron |
+| Every minute | Run the jobs queue. A request that queues a job also triggers a run with `after()`, so emails don't wait for the cron. **Implemented (F-07) as a daily cron**, not every minute: this project's real Vercel account is Hobby, which rejects a cron more frequent than daily (a real failed deployment, not a guess). `after()` is unaffected and stays the real-time path on every request that enqueues a job; only a job whose `after()` run never completed waits for the daily catch-up instead of the next minute. See ADR 0003 and README D19 |
 | Every 10 minutes | Status check for payment attempts pending longer than 10 minutes |
 | Hourly | Expire holds (06 › §9 expiry rules) · poll tracking for shipments silent for 12 hours |
 | Daily | Complete delivered orders past the claim window · archive artworks whose license expired · purge expired carts and files past retention · low-stock and license digests · reconciliation reminders |
