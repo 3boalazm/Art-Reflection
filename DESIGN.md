@@ -1,6 +1,6 @@
 # DESIGN.md — ART Reflection design system (F-05 seed)
 
-**Status:** confirmed from an already-built, owner-approved prototype (`.design/prototype/`), not from a fresh F-05 intake. See the decision-log row in `docs/blueprint/README.md` and `.design/brief.md` for how this came about, and the note on the `ground`/`accent` conflict with `01-vision-and-principles.md` below — read that before changing either token.
+**Status:** confirmed from an already-built, owner-approved prototype (`.design/prototype/`), not from a fresh F-05 intake. See the decision-log row (D22) in `docs/blueprint/README.md` and `.design/brief.md` for how this came about, and the note below on how it resolved its conflict with `01-vision-and-principles.md` — read that before changing either token.
 
 These are the only source of visual values. Components consume the role names below (via Tailwind's `@theme` block in `src/styles/globals.css`), never raw hex or off-scale sizes (CLAUDE.md).
 
@@ -28,11 +28,11 @@ These are the only source of visual values. Components consume the role names be
 
 Semantic pairs (success/warning/error/info) are not yet needed by any shipped UI — add them when a story needs them, following the blueprint's existing proposed ratios (`05-ui-components.md` §2) rather than inventing new ones.
 
-### Conflict with `01-vision-and-principles.md` — read before changing
+### Resolved conflict with `01-vision-and-principles.md`
 
-`01`'s "Notes for the Direction phase" explicitly argued **against** a cream ground and terracotta accent ("keeps us out of the generic cream + serif + terracotta look") and proposed a near-white ground with an Egyptian-blue accent instead. The prototype this file is seeded from uses exactly the cream ground (`#F4F2EE`) and a terracotta-red accent (`#B23324`) that note warns about.
+`01`'s "Notes for the Direction phase" originally argued **against** a cream ground and terracotta accent ("keeps us out of the generic cream + serif + terracotta look") and proposed a near-white ground with an Egyptian-blue accent instead. The prototype this file is seeded from uses exactly the cream ground (`#F4F2EE`) and a terracotta-red accent (`#B23324`) that note warned about.
 
-This was a deliberate, informed choice made when porting the prototype on the owner's explicit instruction to build from it as-is, not an oversight. If a future session (or the owner) wants to revisit it, re-run F-05 properly rather than quietly drifting the values — this file is the single source until then.
+This was flagged to the owner directly rather than quietly overridden; the owner reviewed it and confirmed the prototype's cream ground and terracotta accent stand for P1. `01` has been updated in the same change to record this as superseded rather than as live guidance, so a later reader doesn't rediscover the same conflict as if it were still open. The one real tradeoff worth watching as it plays out: color fidelity of real catalog photography against a warm ground, once placeholder images are replaced (CAT-02 onward) — not a settled non-issue, just not a blocker for this page.
 
 ## Type
 
