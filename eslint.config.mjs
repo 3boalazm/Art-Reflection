@@ -1,5 +1,6 @@
 import nextCoreWebVitals from "eslint-config-next/core-web-vitals";
 import boundaries from "eslint-plugin-boundaries";
+import i18next from "eslint-plugin-i18next";
 
 const eslintConfig = [
   ...nextCoreWebVitals,
@@ -36,6 +37,26 @@ const eslintConfig = [
               message: "Pure src/lib modules may not import an SDK directly. Put it behind adapters/.",
             },
           ],
+        },
+      ],
+    },
+  },
+  {
+    // No hard-coded user-facing text (F-02, CLAUDE.md "bilingual by design"):
+    // JSX text children, plus the attributes that actually render as text
+    // to a visitor (alt/title/aria-label/placeholder). Everything else —
+    // className, data-*, locale/dir/href and similar technical props — is
+    // left alone by only ever considering this fixed attribute list.
+    files: ["src/app/**/*.tsx", "src/components/**/*.tsx"],
+    plugins: { i18next },
+    rules: {
+      "i18next/no-literal-string": [
+        "error",
+        {
+          mode: "jsx-only",
+          "jsx-attributes": {
+            include: ["alt", "title", "aria-label", "placeholder"],
+          },
         },
       ],
     },

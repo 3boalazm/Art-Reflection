@@ -1,7 +1,11 @@
 {
   "common": {
     "appName": "آرت ريفلكشن",
-    "skipToContent": "تخطَّ إلى المحتوى"
+    "skipToContent": "تخطَّ إلى المحتوى",
+    "loading": "جارٍ التحميل…",
+    "notFound": "الصفحة غير موجودة.",
+    "errorTitle": "حدث خطأ ما",
+    "errorRetry": "حاول مرة أخرى"
   },
   "nav": {
     "brandMark": "آرت",
@@ -13,7 +17,9 @@
     "cart": "السلة (0)",
     "menuLabel": "القائمة",
     "langEn": "EN",
-    "langAr": "AR"
+    "langAr": "AR",
+    "language": "اللغة",
+    "primary": "الرئيسية"
   },
   "hero": {
     "eyebrow": "لوحات مؤطرة، مصنوعة للبيوت المصرية",
@@ -65,13 +71,17 @@
     "facetBoldAlt": "كنبة جريئة بألوان زاهية",
     "facetMinimalAlt": "غرفة بيضاء بسيطة",
     "facetLivingAlt": "صالة منسقة بالكامل",
-    "facetBedroomAlt": "غرفة نوم مريحة"
+    "facetBedroomAlt": "غرفة نوم مريحة",
+    "count": "{count, plural, zero {لا توجد أعمال} one {عمل فني واحد} two {عملان فنيان} few {{countText} أعمال فنية} many {{countText} عملًا فنيًا} other {{countText} عمل فني}}"
   },
   "rooms": {
     "kicker": "شوفها قبل ما تشتريها",
     "title": "حائط كامل، مش بوستر لوحده",
     "tileA": "حوائط جاليري في الصالة",
     "tileB": "قطعة واحدة في المدخل"
+  },
+  "pdp": {
+    "leadTime": "{max, plural, one {يُصنع حسب الطلب · يُشحن خلال يوم عمل واحد} two {يُصنع حسب الطلب · يُشحن خلال يومَي عمل} few {يُصنع حسب الطلب · يُشحن خلال {range} أيام عمل} other {يُصنع حسب الطلب · يُشحن خلال {range} يوم عمل}}"
   },
   "footer": {
     "brandFull": "آرت ريفلكشن",

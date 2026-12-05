@@ -1,7 +1,11 @@
 {
   "common": {
     "appName": "ART Reflection",
-    "skipToContent": "Skip to content"
+    "skipToContent": "Skip to content",
+    "loading": "Loading…",
+    "notFound": "Page not found.",
+    "errorTitle": "Something went wrong",
+    "errorRetry": "Try again"
   },
   "nav": {
     "brandMark": "Art",
@@ -13,7 +17,9 @@
     "cart": "Cart (0)",
     "menuLabel": "Menu",
     "langEn": "EN",
-    "langAr": "AR"
+    "langAr": "AR",
+    "language": "Language",
+    "primary": "Primary"
   },
   "hero": {
     "eyebrow": "Framed art, made for Egyptian homes",
@@ -65,13 +71,17 @@
     "facetBoldAlt": "A bold, colourful sofa",
     "facetMinimalAlt": "A minimalist white room",
     "facetLivingAlt": "A styled living room",
-    "facetBedroomAlt": "A cosy bedroom"
+    "facetBedroomAlt": "A cosy bedroom",
+    "count": "{count, plural, one {1 artwork} other {{countText} artworks}}"
   },
   "rooms": {
     "kicker": "See it before you buy it",
     "title": "A wall, not just a print",
     "tileA": "Living room gallery walls",
     "tileB": "Entryway statements"
+  },
+  "pdp": {
+    "leadTime": "{max, plural, one {Made to order · ships in 1 business day} other {Made to order · ships in {range} business days}}"
   },
   "footer": {
     "brandFull": "Art Reflection",

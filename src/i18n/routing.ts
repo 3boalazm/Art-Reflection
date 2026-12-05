@@ -9,6 +9,9 @@ export const routing = defineRouting({
   locales: ["en", "ar"],
   defaultLocale: "en",
   localePrefix: "always",
+  // Written only when the visitor uses the language switch (02 §4 item 1),
+  // and lasts a year rather than next-intl's session-cookie default.
+  localeCookie: { maxAge: 60 * 60 * 24 * 365 },
 });
 
 export type AppLocale = (typeof routing.locales)[number];
