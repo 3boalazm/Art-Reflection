@@ -110,6 +110,63 @@ jobs:
       - run: pnpm payload migrate
       - run: pnpm test:integration
 
+  # A production build is part of CI, not just Vercel's problem: on
+  # 2026-12-05 GitHub was green on a commit whose Vercel production build
+  # failed (exit 13 in `payload migrate`), because nothing here ran
+  # `pnpm build`. The env values below are dummies — the build only needs
+  # them to parse (src/lib/env.ts), it never connects to this database.
+  build:
+    name: Build
+    needs: install
+    runs-on: ubuntu-latest
+    env:
+      DATABASE_URL: postgresql://user:password@localhost:5432/art_reflection
+      DATABASE_URL_UNPOOLED: postgresql://user:password@localhost:5432/art_reflection
+      PAYLOAD_SECRET: ci-build-only-not-a-real-secret
+      NEXT_PUBLIC_SITE_URL: https://art-reflection.vercel.app
+      CRON_SECRET: ci-build-only-not-a-real-secret
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.26.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+
+  e2e:
+    name: E2E tests
+    needs: build
+    runs-on: ubuntu-latest
+    env:
+      DATABASE_URL: postgresql://user:password@localhost:5432/art_reflection
+      DATABASE_URL_UNPOOLED: postgresql://user:password@localhost:5432/art_reflection
+      PAYLOAD_SECRET: ci-build-only-not-a-real-secret
+      NEXT_PUBLIC_SITE_URL: https://art-reflection.vercel.app
+      CRON_SECRET: ci-build-only-not-a-real-secret
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.26.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm test:e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 7
+
   gitleaks:
     name: Secret scan (full history)
     runs-on: ubuntu-latest

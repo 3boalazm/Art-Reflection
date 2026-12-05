@@ -47,7 +47,7 @@ export async function ShopSection() {
             />
           ))}
         </div>
-        <p className="mt-3 text-[0.82rem] text-ink-3">{t("note")}</p>
+        <p className="mt-3 text-[0.82rem] text-ink-2">{t("note")}</p>
 
         <div className="mt-16 grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-6">
           {facetTiles.map((tile) => (

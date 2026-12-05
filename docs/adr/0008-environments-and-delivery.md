@@ -152,3 +152,49 @@ run would be make-believe, not infrastructure. This is F-04's job
   and pointing a domain at the project. None of it blocks F-04 (database
   conventions, migrations and seeds), which can proceed against the
   already-working Neon connection.
+
+## Addendum (2026-12-05): production deploy failure — dev-push marker
+
+The production deployment of `cc84e1b` failed (`pnpm run vercel-build`
+exited 13) while GitHub CI on the same commit was green, leaving the
+production alias on the previous successful deployment (`4630c21`).
+
+**Root cause** (verified in the installed `@payloadcms/drizzle@3.94.2`
+source, not guessed): `migrate()` in `dist/migrate.js` stops on an
+interactive prompt — *"It looks like you've run Payload in dev mode…
+Would you like to proceed?"* — whenever `payload_migrations` contains a
+`batch = -1` row. That row is the marker `pushDevSchema` writes after
+auto-pushing a dev schema. It exists in the production database because
+the app ran against it in dev auto-push mode before F-04 generated real
+migrations (ADR 0009). Locally the prompt could be answered `y`; in
+Vercel's non-interactive build it cannot, and plain `payload migrate`
+has no bypass flag in 3.94.2 (`--forceAcceptWarning` only reaches
+`migrate:create`/`migrate:fresh`). Setting `NODE_ENV=production` alone
+does **not** skip this prompt — it only stops new dev pushes.
+
+**Fix shipped with this addendum:**
+
+- `vercel-build` now runs `NODE_ENV=production payload migrate` first,
+  so production conditions are selected and no dev push can start.
+- `postgresAdapter({ push: false })` in `payload.config.ts`: the schema
+  only ever changes through committed migrations, in every environment.
+  Local development now runs `pnpm payload migrate` before `pnpm dev`.
+- CI gained `Build` and `E2E tests` jobs, so a green GitHub run again
+  means "builds", not just "lints and unit-tests".
+
+**One-time data cleanup still required in the production database**
+(owner, Neon SQL editor, before the next production deploy):
+
+```sql
+SELECT name, batch FROM payload_migrations ORDER BY batch;  -- expect a batch = -1 row
+DELETE FROM payload_migrations WHERE batch = -1;            -- only after confirming the real migrations are recorded with batch > 0
+```
+
+**Region discrepancy, still open:** this ADR records functions deploying
+to `fra1` by default, but the failed deployment's metadata showed
+`iad1`. The project lives in a Vercel team this record's authors cannot
+read from here; confirm the project's function region (and the Neon
+project region) in the dashboard and correct whichever is wrong —
+explicitly pinning `fra1` in `vercel.json` is **not** done blind, because
+whether a Hobby project may select a non-default region is itself
+unverified and a wrong guess could break the deploy it means to fix.

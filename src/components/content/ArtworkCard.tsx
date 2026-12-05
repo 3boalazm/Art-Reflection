@@ -40,7 +40,9 @@ export function ArtworkCard({
       </div>
       <div className="p-4">
         <p className="m-0 mb-0.5 text-base font-bold">{work.title[locale]}</p>
-        <p className="m-0 mb-3 text-[0.85rem] text-ink-3">{work.meta[locale]}</p>
+        {/* ink-2, not ink-3: at 0.85rem this is body-size text, and ink-3
+            (≈3.9:1 on ground) is reserved for large text / UI only (DESIGN.md). */}
+        <p className="m-0 mb-3 text-[0.85rem] text-ink-2">{work.meta[locale]}</p>
         <p className="m-0 text-[0.95rem] font-bold">
           {fromWord} <span className="tabular-nums">{priceMajor}</span> {egp}
         </p>
