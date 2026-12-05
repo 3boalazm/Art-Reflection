@@ -3,6 +3,8 @@ import { createLocalReq, getPayload } from "payload";
 import type { Payload } from "payload";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
+import type { PayloadJob } from "@/payload-types";
+
 import { enqueueJob, runDueJobs } from "./service";
 
 /**
@@ -92,7 +94,15 @@ describe("enqueueJob + runDueJobs (payload-jobs, real Postgres)", () => {
 
     // Three attempts needed (fails twice, succeeds on the third) — run the
     // queue until it reports the job done or the attempt budget is spent.
+    // `queue-self-check`'s fixed 25ms backoff sets the retried job's
+    // `waitUntil` to now + 25ms; `runJobs`'s own claim query excludes any
+    // job whose `waitUntil` hasn't passed yet (verified in
+    // `node_modules/payload/dist/queues/operations/runJobs/index.js`), so
+    // each retry needs a real wait past that window, not just another call.
     for (let attempt = 0; attempt < 5; attempt += 1) {
+      if (attempt > 0) {
+        await new Promise((resolve) => setTimeout(resolve, 50));
+      }
       await runDueJobs(payload);
       const current = await payload.findByID({
         id: job.id,
@@ -113,7 +123,9 @@ describe("enqueueJob + runDueJobs (payload-jobs, real Postgres)", () => {
     expect(finished.hasError).toBe(false);
     expect(finished.completedAt).toBeTruthy();
     expect(finished.totalTried).toBeGreaterThanOrEqual(2);
-    expect(finished.log?.filter((entry) => entry.state === "failed").length).toBeGreaterThanOrEqual(2);
+    expect(
+      finished.log?.filter((entry: NonNullable<PayloadJob["log"]>[number]) => entry.state === "failed").length,
+    ).toBeGreaterThanOrEqual(2);
     expect(finished.log?.at(-1)?.state).toBe("succeeded");
   });
 
@@ -129,6 +141,9 @@ describe("enqueueJob + runDueJobs (payload-jobs, real Postgres)", () => {
     });
 
     for (let attempt = 0; attempt < 6; attempt += 1) {
+      if (attempt > 0) {
+        await new Promise((resolve) => setTimeout(resolve, 50));
+      }
       await runDueJobs(payload);
       const current = await payload.findByID({
         id: job.id,
