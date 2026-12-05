@@ -33,22 +33,26 @@ The names below are the API. F-05 builds OKLCH ramps around them and re-checks c
 
 ### Color roles
 
-| Token | Role | Proposed | Notes |
+**Confirmed vs. still-proposed.** `ground`, `ink`, `ink-2`, `ink-3`, `accent`, `accent-strong`, `on-accent` were confirmed informally (D22, `DESIGN.md`) when the Home page was built from an already-approved prototype, ahead of a formal F-05 run — their values below now match `DESIGN.md` exactly, not the original proposal. `tile`, `editorial` and `focus` are still only proposed: nothing built so far needs them.
+
+| Token | Role | Value | Notes |
 |---|---|---|---|
-| `--color-ground` | Page background behind art: gallery white, near-neutral for color fidelity | `#FAFAF8` | Deliberately not cream (01 › Notes for the Direction phase) |
+| `--color-ground` | Page background behind art | `#F4F2EE` | **Confirmed**, warm cream — not the near-white originally proposed here specifically to avoid "cream + serif + terracotta" (01 › Notes for the Direction phase). See the conflict note in `DESIGN.md` |
 | `--color-surface` | Raised panels, drawers, sheets, dialogs | `#FFFFFF` | Separated from ground by hairlines, not shadows |
-| `--color-surface-sunken` | Input fills, trays, skeletons | `#F2F2EF` | |
-| `--color-tile` | Wall tone behind framed renders in grids and cards | `#EFEEEA` | Lets white frames read with their shadow |
-| `--color-editorial` | Warm ivory for story blocks, About, journal features and packaging | `#F3EEE4` | Used for sections, never behind product renders |
-| `--color-ink` | Primary text and icons | `#1C1B19` | ≈ 16.5 : 1 |
-| `--color-ink-2` | Secondary text | `#4F4C46` | ≈ 8.2 : 1 |
-| `--color-ink-3` | Muted text: captions, helper text | `#6F6B64` | ≈ 5.1 : 1, passes AA for body text |
-| `--color-line` | Hairlines and dividers | ink at 10% | `color-mix(in oklch, var(--color-ink) 10%, transparent)` |
-| `--color-line-strong` | Input and control borders | `#8C887F` | ≈ 3.4 : 1, enough for UI boundaries |
-| `--color-accent` | Deep blue inspired by Egyptian blue: the primary action, links in running text, Studio selection | `#1034A6` | ≈ 9.7 : 1; white text on it ≈ 10.2 : 1 |
-| `--color-accent-strong` | Hover and pressed accent | `#0C2A88` | |
-| `--color-on-accent` | Text and icons on the accent | `#FFFFFF` | |
-| `--color-focus` | Focus ring | = accent | Two-tone ring (accent + white) on photos and dark walls |
+| `--color-surface-sunken` | Input fills, trays, skeletons | `#ECE8E1` | **Confirmed** |
+| `--color-tile` | Wall tone behind framed renders in grids and cards | `#EFEEEA` | Proposed; unused until `FramedArtwork` (DS-04) |
+| `--color-editorial` | Warm ivory for story blocks, About, journal features and packaging | `#F3EEE4` | Proposed; unused until a later content story |
+| `--color-ink` | Primary text and icons | `#17140F` | **Confirmed**, ≈ 17.9 : 1 on ground |
+| `--color-ink-2` | Secondary text | `#5B5650` | **Confirmed**, ≈ 7.1 : 1 on ground |
+| `--color-ink-3` | Muted text: captions, helper text | `#8C877F` | **Confirmed**, ≈ 3.9 : 1 — large text / UI only, not body |
+| `--color-line` | Hairlines and dividers | ink at 10% | `color-mix(in oklab, var(--color-ink) 10%, transparent)` |
+| `--color-line-strong` | Input and control borders | ink at 22% | **Confirmed**, `color-mix(in oklab, var(--color-ink) 22%, transparent)` |
+| `--color-accent` | The primary action, selection; a terracotta-red confirmed from the prototype, not the Egyptian-blue originally proposed here | `#B23324` | **Confirmed**, ≈ 5.9 : 1; on-accent text ≈ 7.3 : 1. See the conflict note in `DESIGN.md` |
+| `--color-accent-strong` | Hover and pressed accent | `#8E2419` | **Confirmed** |
+| `--color-on-accent` | Text and icons on the accent | `#FFF3EF` | **Confirmed** |
+| `--color-focus` | Focus ring | = accent | Proposed |
+
+Two further roles the base table above didn't anticipate, confirmed for dark section variants (hero, rooms, footer — not a site-wide dark mode; the note below about dark mode still holds): `--color-dark` (`#120F0C`), `--color-dark-surface` (`#221D17`), `--color-on-dark` (`#F6F1E8`, ≈ 15.8 : 1 on dark), `--color-on-dark-muted` (`#B9AFA0`, ≈ 8.0 : 1 on dark). Full detail in `DESIGN.md`.
 
 Semantic pairs (foreground on background ≥ 4.5 : 1):
 
@@ -75,12 +79,9 @@ These describe physical things, so production and curators can change them witho
 
 ### Type
 
-**Families (proposed; F-05 confirms).**
+**Families — confirmed (D22, `DESIGN.md`), ahead of a formal F-05 run.**
 - **UI and body: IBM Plex Sans Arabic with IBM Plex Sans** `[biz]`. The product speaks in sizes and prices: Plex has true tabular figures, real Arabic weights and a calm, precise voice that stays behind the art.
-- **Display (editorial headlines, collection and artwork titles):** three candidates for F-05 to set side by side in both scripts, using both brand lines:
-  - *Markazi Text*: a Naskh-based Arabic with a Latin drawn alongside it; bookish and warm.
-  - *Alexandria*: an Arabic and Latin family by an Egyptian designer; contemporary and geometric.
-  - *No separate display face*: Plex at display sizes; the quietest option.
+- **Display (editorial headlines, collection and artwork titles): Fraunces**, italic, Latin only — none of the three candidates originally listed here. Arabic headings don't get a separate display face at all: they use IBM Plex Sans Arabic at weight 700, no italic (CLAUDE.md: no italic or uppercase styling on Arabic). Loaded via `next/font/google`.
 - **Excluded:** Cairo and Tajawal, unless the brand adopts them (studio rule). Verify each font's license covers web, print and packaging before choosing.
 
 **Roles.** Arabic overrides apply through `:lang(ar)`.
@@ -107,7 +108,7 @@ These describe physical things, so production and curators can change them witho
 | Space | 4px base (Tailwind's default scale): 4 · 8 · 12 · 16 · 24 · 32 · 48 · 64 · 96 · 128. Smaller gaps inside groups, larger between groups |
 | Layout | Columns 4 / 8 / 12 · gutters 16 / 24 / 32 · page margins 16 / 24 / 40 · content max 1440px · reading column 680px |
 | Breakpoints | `sm` 640 · `md` 768 · `lg` 1024 · `xl` 1280 · `2xl` 1440; screenshots at 360, 390, 768, 1024, 1440 |
-| Radius | `--radius-0` 0: art, frames, images, room scenes · `--radius-1` 2px: buttons, inputs, chips, tiles · `--radius-2` 6px: menus, popovers, toasts · `--radius-3` 12px: dialogs, sheet tops · swatches are circles · nested radius = outer − padding |
+| Radius | `--radius-0` 0: art, frames, images, room scenes · `--radius-1` 2px: buttons, inputs, chips, tiles · `--radius-2` 6px: menus, popovers, toasts · `--radius-3` 12px: dialogs, sheet tops · swatches are circles · nested radius = outer − padding. **Home page scope only (D22):** the confirmed port uses `DESIGN.md`'s `--radius-sm/md/lg` (4/8/20px) for buttons, cards and tiles instead, and rounds the placeholder catalog cards' image corners via the card wrapper — in tension with "art is untouchable" below until `FramedArtwork` (DS-04) settles the real rule for product renders |
 | Depth | Hairlines before shadows. `--shadow-overlay: 0 12px 32px -8px rgb(28 27 25 / .18)` for drawers, sheets, popovers. Frames use the physical shadow model (§5.1) |
 | Layers | Header 40 · sticky bars 30 · drawers and sheets 50 · dialogs 60 · toasts 70 |
 | Motion | `--ease-out: cubic-bezier(0.23, 1, 0.32, 1)` for entering and state changes · `--ease-in-out: cubic-bezier(0.77, 0, 0.175, 1)` for things moving on screen (re-flow, reorder) · `--dur-press` 120ms · `--dur-fast` 160ms: hover, tooltips, toggles · `--dur-base` 220ms: menus, popovers · `--dur-slow` 320ms: drawers, sheets and dialogs opening, 200ms closing · page moment ≤ 800ms in total, 60ms stagger. Under `prefers-reduced-motion: reduce`, every duration token is 0ms |

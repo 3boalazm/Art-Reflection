@@ -1,7 +1,96 @@
 @import "tailwindcss";
 
 /*
- * Design tokens land in DESIGN.md / tokens.css once story F-05 (Design
- * system direction) is approved. Until then this file only wires Tailwind
- * in — no raw hex values or off-scale sizes belong here (CLAUDE.md).
+ * Design tokens (DESIGN.md, D22 — confirmed from the approved prototype,
+ * ahead of a formal F-05 run). Components consume these Tailwind utilities
+ * (bg-ground, text-ink-2, rounded-l, font-display, ...), never raw hex or
+ * off-scale sizes. The default --spacing multiplier (0.25rem = 4px) already
+ * matches DESIGN.md's space scale at every key it uses, so it is left as-is.
  */
+@theme {
+  --color-ground: #f4f2ee;
+  --color-surface: #ffffff;
+  --color-surface-sunken: #ece8e1;
+  --color-ink: #17140f;
+  --color-ink-2: #5b5650;
+  --color-ink-3: #8c877f;
+  --color-line: color-mix(in oklab, var(--color-ink) 10%, transparent);
+  --color-line-strong: color-mix(in oklab, var(--color-ink) 22%, transparent);
+  --color-accent: #b23324;
+  --color-accent-strong: #8e2419;
+  --color-on-accent: #fff3ef;
+  --color-dark: #120f0c;
+  --color-dark-surface: #221d17;
+  --color-on-dark: #f6f1e8;
+  --color-on-dark-muted: #b9afa0;
+
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 20px;
+
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+
+  --font-display: var(--font-fraunces), ui-serif, serif;
+  --font-latin: var(--font-plex-sans), ui-sans-serif, sans-serif;
+  --font-arabic: var(--font-plex-sans-arabic), ui-sans-serif, sans-serif;
+
+  --shadow-card: 0 24px 40px -28px rgba(0, 0, 0, 0.35);
+  --shadow-frame: 0 30px 60px -24px rgba(0, 0, 0, 0.6);
+  --shadow-tile: 0 10px 20px -12px rgba(0, 0, 0, 0.35);
+
+  /*
+   * Three small animations, each used once: the hero headline's
+   * word-by-word reveal (the page's one orchestrated entrance), the hero
+   * frames rising in alongside it, and the continuous marquee. Everything
+   * else is a plain Tailwind transition. See DESIGN.md "Space, radius,
+   * motion".
+   */
+  --animate-word-in: word-in 760ms var(--ease-out) forwards;
+  --animate-rise: rise 820ms var(--ease-out) forwards;
+  --animate-marquee: scroll-x 32s linear infinite;
+}
+
+@keyframes word-in {
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes rise {
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes scroll-x {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background: var(--color-ground);
+  color: var(--color-ink);
+  overflow-x: hidden;
+}
+
+html[dir="rtl"] body {
+  line-height: 1.75;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
