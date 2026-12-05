@@ -1,0 +1,62 @@
+# DESIGN.md — ART Reflection design system (F-05 seed)
+
+**Status:** confirmed from an already-built, owner-approved prototype (`.design/prototype/`), not from a fresh F-05 intake. See the decision-log row in `docs/blueprint/README.md` and `.design/brief.md` for how this came about, and the note on the `ground`/`accent` conflict with `01-vision-and-principles.md` below — read that before changing either token.
+
+These are the only source of visual values. Components consume the role names below (via Tailwind's `@theme` block in `src/styles/globals.css`), never raw hex or off-scale sizes (CLAUDE.md).
+
+## Color roles
+
+| Token | Role | Value | Contrast |
+|---|---|---|---|
+| `--color-ground` | Page background | `#F4F2EE` | — |
+| `--color-surface` | Raised panels, cards | `#FFFFFF` | — |
+| `--color-surface-sunken` | Trays, input fills | `#ECE8E1` | — |
+| `--color-ink` | Primary text | `#17140F` | ≈ 17.9 : 1 on ground |
+| `--color-ink-2` | Secondary text | `#5B5650` | ≈ 7.1 : 1 on ground |
+| `--color-ink-3` | Captions, meta | `#8C877F` | ≈ 3.9 : 1 on ground (large text / UI only, not body) |
+| `--color-line` | Hairlines | ink at 10% | `color-mix(in oklab, var(--color-ink) 10%, transparent)` |
+| `--color-line-strong` | Control borders | ink at 22% | `color-mix(in oklab, var(--color-ink) 22%, transparent)` |
+| `--color-accent` | Primary action, selection, one bold accent | `#B23324` | ≈ 5.9 : 1 on ground; on-accent text ≈ 7.3 : 1 |
+| `--color-accent-strong` | Hover/pressed accent | `#8E2419` | |
+| `--color-on-accent` | Text/icons on accent | `#FFF3EF` | |
+| `--color-dark` | Dark sections (hero, rooms, footer) | `#120F0C` | |
+| `--color-dark-surface` | Raised panels on dark (marquee) | `#221D17` | |
+| `--color-on-dark` | Text on dark | `#F6F1E8` | ≈ 15.8 : 1 on dark |
+| `--color-on-dark-muted` | Secondary text on dark | `#B9AFA0` | ≈ 8.0 : 1 on dark |
+
+`--color-dark`, `--color-dark-surface`, `--color-on-dark`, `--color-on-dark-muted` are new roles this prototype needs that `05-ui-components.md`'s base table didn't have: a dark section *variant* (hero, rooms, footer), not a site-wide dark mode (05 §2 still correctly says dark mode itself isn't in P1). `--color-tile` and `--color-editorial` from 05's table aren't wired yet — nothing built so far needs them (they're for `FramedArtwork` renders and editorial story blocks, both later stories).
+
+Semantic pairs (success/warning/error/info) are not yet needed by any shipped UI — add them when a story needs them, following the blueprint's existing proposed ratios (`05-ui-components.md` §2) rather than inventing new ones.
+
+### Conflict with `01-vision-and-principles.md` — read before changing
+
+`01`'s "Notes for the Direction phase" explicitly argued **against** a cream ground and terracotta accent ("keeps us out of the generic cream + serif + terracotta look") and proposed a near-white ground with an Egyptian-blue accent instead. The prototype this file is seeded from uses exactly the cream ground (`#F4F2EE`) and a terracotta-red accent (`#B23324`) that note warns about.
+
+This was a deliberate, informed choice made when porting the prototype on the owner's explicit instruction to build from it as-is, not an oversight. If a future session (or the owner) wants to revisit it, re-run F-05 properly rather than quietly drifting the values — this file is the single source until then.
+
+## Type
+
+| Role | Family | Notes |
+|---|---|---|
+| `display` | Fraunces (italic, weight 500–600) | Latin only. Hero and section headlines |
+| Arabic display | IBM Plex Sans Arabic, weight 700, no italic | Arabic never gets the italic serif treatment (CLAUDE.md: no italic on Arabic) |
+| `ui` / body (Latin) | IBM Plex Sans | weights 400–700 |
+| `ui` / body (Arabic) | IBM Plex Sans Arabic | weights 400–700, letter-spacing always 0 |
+
+Loaded through `next/font/google` (`src/app/(frontend)/[locale]/layout.tsx`), subset per script, exposed as `--font-display`, `--font-latin`, `--font-arabic` CSS variables consumed by the `@theme` block.
+
+## Space, radius, motion
+
+| Group | Scale |
+|---|---|
+| Space | 4 · 8 · 12 · 16 · 24 · 32 · 40 · 48 · 64 · 96 · 128 px (`--space-1` … `--space-32`) |
+| Radius | `--radius-sm` 4px (chips, small controls) · `--radius-md` 8px (buttons, cards, tiles) · `--radius-lg` 20px (panels, section cards) — named to match Tailwind's own `rounded-*` scale, since the `s`/`e`/`l` letters it reserves for sides collide with shorter names |
+| Motion | `--ease-out: cubic-bezier(0.16, 1, 0.3, 1)`. Durations: 100–160ms press/hover, 220–320ms panels. Every duration drops to near-zero under `prefers-reduced-motion: reduce` |
+
+**One orchestrated entrance per page, not fade-up on every section** (this project's own design rules, `CLAUDE.md`). The Home page's one moment is the hero headline's word-by-word reveal (pure CSS, server-rendered, no JS). A continuous, low-cost marquee is not a "reveal" and stays. Scroll-triggered fade-ups on every section (as the raw prototype had) were deliberately dropped when porting — see the PR for this change.
+
+## Where it's wired
+
+- Tailwind v4 theme: `src/styles/globals.css` `@theme` block.
+- Fonts: `src/app/(frontend)/[locale]/layout.tsx`.
+- Components built against these tokens so far: `src/components/layout/`, `src/components/content/` (Home page, first pass).

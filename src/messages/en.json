@@ -1,9 +1,84 @@
 {
   "common": {
-    "appName": "ART Reflection"
+    "appName": "ART Reflection",
+    "skipToContent": "Skip to content"
   },
-  "home": {
-    "title": "ART Reflection",
-    "placeholder": "The storefront lands in a later story. This is the app skeleton (F-01)."
+  "nav": {
+    "brandMark": "Art",
+    "brandRest": " Reflection",
+    "shop": "Shop art",
+    "studio": "Wall Studio",
+    "rooms": "Room ideas",
+    "about": "About",
+    "cart": "Cart (0)",
+    "menuLabel": "Menu",
+    "langEn": "EN",
+    "langAr": "AR"
+  },
+  "hero": {
+    "eyebrow": "Framed art, made for Egyptian homes",
+    "ghost": "Reflection",
+    "titleStart": "See it on your wall",
+    "titleEm": "before",
+    "titleEnd": "it's on your wall.",
+    "body": "Pick a piece, choose its frame and size, and arrange a whole wall at real scale — delivered framed and ready to hang.",
+    "cta1": "Start a wall",
+    "cta2": "Browse the collection",
+    "galleryKicker": "The whole collection"
+  },
+  "studio": {
+    "kicker": "The Wall Studio",
+    "title": "Compose the whole wall, not just one piece",
+    "lede": "Drag pieces onto a scaled wall, try layout templates, and see the real framed size before you pay for anything.",
+    "stat1Value": "4",
+    "stat1Label": "Frame finishes",
+    "stat2Value": "3",
+    "stat2Label": "Real sizes, to scale",
+    "stat3Value": "10",
+    "stat3Label": "Ready wall layouts",
+    "stat4Value": "2",
+    "stat4Label": "Languages, fully mirrored",
+    "step1Title": "Choose your pieces",
+    "step1Body": "Browse by mood, room or colour, and add the art you love to your wall.",
+    "step2Title": "Pick frame and size",
+    "step2Body": "Four frame finishes and real sizes, shown to scale against your wall.",
+    "step3Title": "Arrive ready to hang",
+    "step3Body": "One hanging map with every nail position, mailed with your order."
+  },
+  "statement": "This isn't decoration. It's the room, finished.",
+  "shop": {
+    "kicker": "Curated this season",
+    "title": "From the collection",
+    "note": "Artwork, names and prices above are placeholders, not real listings.",
+    "fromWord": "From",
+    "egp": "EGP",
+    "placeholderTag": "Placeholder",
+    "newTag": "New",
+    "facetCalm": "Calm",
+    "facetWarm": "Warm",
+    "facetBold": "Bold",
+    "facetMinimal": "Minimal",
+    "facetLiving": "Living room",
+    "facetBedroom": "Bedroom",
+    "facetCalmAlt": "A calm, neutral-toned room",
+    "facetWarmAlt": "A warm-toned living space",
+    "facetBoldAlt": "A bold, colourful sofa",
+    "facetMinimalAlt": "A minimalist white room",
+    "facetLivingAlt": "A styled living room",
+    "facetBedroomAlt": "A cosy bedroom"
+  },
+  "rooms": {
+    "kicker": "See it before you buy it",
+    "title": "A wall, not just a print",
+    "tileA": "Living room gallery walls",
+    "tileB": "Entryway statements"
+  },
+  "footer": {
+    "brandFull": "Art Reflection",
+    "galleryKicker": "Every piece, in one place",
+    "tagline": "Framed wall art, composed and delivered ready to hang.",
+    "shop": "Shop",
+    "studio": "Wall Studio",
+    "contact": "Contact"
   }
 }
