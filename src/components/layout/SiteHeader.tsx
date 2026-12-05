@@ -32,7 +32,7 @@ export async function SiteHeader() {
         </Link>
 
         <MobileNav menuLabel={t("menuLabel")}>
-          <nav aria-label="Primary">
+          <nav aria-label={t("primary")}>
             <ul className="flex flex-col gap-0 text-[0.92rem] text-ink-2 md:flex-row md:gap-6">
               {links.map((link) => (
                 <li key={link.href} className="border-b border-line md:border-none">
