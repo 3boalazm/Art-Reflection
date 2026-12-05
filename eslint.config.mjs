@@ -15,10 +15,11 @@ const eslintConfig = [
   },
   {
     // Pure domain modules (08 §3): no Next.js, Payload or external SDK
-    // imports. `service.ts`, `queries.ts` and `adapters/**` are exempt —
-    // they are exactly where framework/SDK code is allowed to live.
+    // imports. `service.ts`, `queries.ts`, `adapters/**` and integration
+    // tests (which exist specifically to exercise the real Payload/DB
+    // behavior those files wrap, F-07) are exempt.
     files: ["src/lib/**/*.ts"],
-    ignores: ["src/lib/**/service.ts", "src/lib/**/queries.ts", "src/lib/**/adapters/**"],
+    ignores: ["src/lib/**/service.ts", "src/lib/**/queries.ts", "src/lib/**/adapters/**", "src/lib/**/*.integration.test.ts"],
     rules: {
       "no-restricted-imports": [
         "error",

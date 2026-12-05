@@ -32,3 +32,7 @@ src/payload-types.ts
 .azm/
 .vercel
 .env*
+
+# @sentry/nextjs regenerates this build artifact into the source tree on
+# every build (observed independently while verifying F-07; not committed).
+src/app/sentry-tunnel/

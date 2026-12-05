@@ -15,6 +15,9 @@ export default defineConfig({
   test: {
     environment: "jsdom",
     include: ["src/**/*.test.{ts,tsx}"],
+    // Integration tests (F-07) need a real Postgres connection and run
+    // separately via `pnpm test:integration` (`vitest.integration.config.ts`).
+    exclude: ["**/node_modules/**", "src/**/*.integration.test.ts"],
     passWithNoTests: true,
   },
 });

@@ -9,6 +9,7 @@ import sharp from "sharp";
 import { AuditLogs } from "./src/collections/AuditLogs";
 import { Staff } from "./src/collections/Staff";
 import { serverEnv } from "./src/lib/env";
+import { jobsConfig } from "./src/lib/jobs/service";
 
 const filename = fileURLToPath(import.meta.url);
 const dirname = path.dirname(filename);
@@ -41,6 +42,10 @@ export default buildConfig({
   sharp,
   collections: [Staff, AuditLogs],
   globals: [],
+  // F-07: enables Payload's jobs queue (`payload-jobs` collection) and the
+  // transactional outbox it implements — see `src/lib/jobs/service.ts` for
+  // why `queue-self-check` is the only task registered so far.
+  jobs: jobsConfig,
   typescript: {
     outputFile: path.resolve(dirname, "src/payload-types.ts"),
   },
