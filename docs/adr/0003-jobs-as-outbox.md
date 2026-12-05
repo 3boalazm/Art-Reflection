@@ -22,6 +22,27 @@ its provider expects (06, D19).
 
 ## Verification — F-07
 
+**Real, blocking deploy failure found and fixed while landing this story:**
+Vercel's build ran `payload migrate` for real and hit an interactive
+confirm prompt — `payload-migrations` already holds a `batch: -1` row,
+which `@payloadcms/drizzle`'s `migrate()` treats as "this database has had
+schema dev-pushed to it outside of migrations" and refuses to proceed past
+without a y/N confirmation. A non-interactive build has no TTY to answer
+it, so the build failed (`pnpm run vercel-build` exit 13). Root cause,
+read from `@payloadcms/db-postgres/dist/connect.js`: `connect()` auto-pushes
+schema whenever `NODE_ENV !== 'production' && PAYLOAD_MIGRATING !== 'true'
+&& this.push !== false` — `payload.config.ts` never set `push`, so any
+local `pnpm dev` run pointed at the real `DATABASE_URL` (e.g. after a
+`vercel env pull`, during F-04's work) would silently dev-push against the
+real database and write that sentinel row. `payload.config.ts` now sets
+`db: postgresAdapter({ ..., push: false })` so this can never happen again,
+in any environment, regardless of `NODE_ENV`. **Not yet resolved:** the
+existing `batch: -1` row already in the real database still blocks every
+future `payload migrate` run until a human removes it directly (Payload's
+own migrate code only filters it in memory for one run, it never deletes
+it) — this needs the project owner's own action against the real database,
+not a code change; see the pull request for that decision.
+
 No business-domain collection exists yet that produces a side effect to
 enqueue (cart/checkout/orders land in CHK/ORD/PRC-\* — see 09's backlog).
 F-07 ships the generic machinery this ADR commits to — real, tested, with

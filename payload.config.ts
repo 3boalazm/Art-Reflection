@@ -37,6 +37,14 @@ export default buildConfig({
       idle_in_transaction_session_timeout: 10_000,
       statement_timeout: 5_000,
     },
+    // Without this, `@payloadcms/db-postgres`'s `connect()` auto-pushes
+    // schema straight to the database whenever `NODE_ENV !== 'production'`
+    // (verified in `@payloadcms/db-postgres/dist/connect.js`) — i.e. every
+    // local `pnpm dev` run, against whatever `DATABASE_URL` is in scope.
+    // Migrations are the only sanctioned way to change schema (CLAUDE.md,
+    // ADR 0009); this closes the loophole for good rather than relying on
+    // nobody ever pointing a local dev server at the real database.
+    push: false,
   }),
   editor: lexicalEditor(),
   sharp,
