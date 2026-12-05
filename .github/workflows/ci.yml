@@ -159,7 +159,35 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
       - run: pnpm exec playwright install --with-deps chromium
-      - run: pnpm test:e2e
+      # TEMPORARY diagnostics (remove once E2E is green): emit route status
+      # codes + response heads as annotations so they are readable without
+      # downloading the raw job log.
+      - name: Diagnose routes (temporary)
+        run: |
+          (pnpm start > /tmp/server.log 2>&1 & echo $! > /tmp/server.pid)
+          for i in $(seq 1 30); do curl -s -o /dev/null http://localhost:3000/api/health && break; sleep 2; done
+          python3 - <<'PY'
+          import subprocess
+          def esc(s):
+              return s.replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A')
+          for u in ["/sitemap.xml", "/sitemap/0.xml", "/sitemap/1.xml", "/robots.txt", "/en", "/ar"]:
+              out = subprocess.run(["curl", "-s", "-w", "\n%{http_code}", "http://localhost:3000" + u], capture_output=True, text=True)
+              body, _, code = out.stdout.rpartition("\n")
+              print(f"::error title=diag {u} -> {code.strip()}::{esc(body[:300])}")
+          PY
+          kill $(cat /tmp/server.pid) || true
+      - name: Run Playwright (temporary diagnostics)
+        run: |
+          s=0
+          pnpm test:e2e --reporter=list > /tmp/e2e.log 2>&1 || s=$?
+          tail -40 /tmp/e2e.log
+          python3 - <<'PY'
+          def esc(s):
+              return s.replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A')
+          tail = open('/tmp/e2e.log').read()[-1800:]
+          print(f"::error title=e2e-tail::{esc(tail)}")
+          PY
+          exit $s
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
