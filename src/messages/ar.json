@@ -90,5 +90,32 @@
     "shop": "المتجر",
     "studio": "استوديو الحائط",
     "contact": "تواصل"
+  },
+  "devKit": {
+    "title": "دليل التصميم",
+    "subtitle": "رموز DESIGN.md والمكوّنات المشتركة لهذا المشروع، في الاتجاهين. لا يُبنى في بيئة الإنتاج أبدًا.",
+    "colorsHeading": "أدوار الألوان",
+    "colorsCaption": "القيم السداسية تُقرأ من DESIGN.md مباشرة، وليست منسوخة يدويًا.",
+    "contrastHeading": "تباين النص وعناصر التحكم (WCAG AA)",
+    "contrastCaption": "كل نسبة أدناه تُحسب مباشرة من قيم DESIGN.md — نفس الفحص الذي يُجريه src/lib/design-tokens/design-tokens.sync.test.ts في CI.",
+    "contrastTableFg": "المقدمة",
+    "contrastTableBg": "الخلفية",
+    "contrastTableRatio": "النسبة",
+    "contrastTableMin": "المطلوب",
+    "contrastPass": "ناجح",
+    "contrastFail": "فاشل",
+    "typeHeading": "الخطوط",
+    "typeCaption": "العائلات الثلاث المؤكدة (DESIGN.md). مقياس الأحجام الكامل لكل دور (05 §3) ما زال مقترحًا، في انتظار قصة لاحقة.",
+    "typeFamilyDisplay": "العرض — Fraunces، مائل، وزن 500–600",
+    "typeFamilyLatin": "واجهة/نص (لاتيني) — IBM Plex Sans، وزن 400–700",
+    "typeFamilyArabic": "واجهة/نص (عربي) — IBM Plex Sans Arabic، وزن 400–700",
+    "spaceHeading": "التباعد",
+    "radiusHeading": "التدوير",
+    "shadowHeading": "الارتفاع",
+    "componentsHeading": "المكوّنات",
+    "componentsCaption": "كل مكوّن مشترك له مدخل هنا (05 §1 القاعدة 11). يوجد اثنان فقط حتى الآن — أساسيات DS-02 لم تُبنَ بعد.",
+    "panelEn": "الإنجليزية · ltr",
+    "panelAr": "العربية · rtl",
+    "sampleText": "لوحات مؤطرة، صُنعت للمنازل المصرية"
   }
 }

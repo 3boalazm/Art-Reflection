@@ -63,6 +63,39 @@ const eslintConfig = [
     },
   },
   {
+    // 05 §1 rule 1 / DS-01: "Lint refuses raw colors outside the tokens."
+    // The token file itself (src/styles/globals.css) is a .css file, so it
+    // is never matched by these .tsx globs. Physical components set
+    // computed geometry and real swatch/wall colors as data-driven inline
+    // styles (D14, 05 §1 rule 3) and are exempt for the same reason content
+    // data files are: `src/components/content/*-mock-data.ts` and similar
+    // `.ts` data modules (06 §3 "Content colors (data, not tokens)") are
+    // untouched by this rule on purpose — it only covers `.tsx` render code,
+    // where a hardcoded hex would silently bypass the token system.
+    // Matches a hex color anywhere in a string (so `bg-[#1a1a1a]` is caught
+    // too, not just a bare `"#1a1a1a"`), not just "some" false positives:
+    // CLAUDE.md's own convention of never hardcoding a literal number or
+    // code (05 §3) means a plain-digit span like "#100245" (an order
+    // number) is not expected to appear as a literal string in source
+    // either, so this is not narrowed further to require a non-digit
+    // hex letter.
+    files: ["src/app/**/*.tsx", "src/components/**/*.tsx"],
+    ignores: ["src/components/physical/**"],
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector: "Literal[value=/#(?:[0-9a-fA-F]{3}){1,2}\\b/]",
+          message: "No raw hex colors in component code — add a token to DESIGN.md and src/styles/globals.css instead (DS-01).",
+        },
+        {
+          selector: "TemplateElement[value.raw=/#(?:[0-9a-fA-F]{3}){1,2}\\b/]",
+          message: "No raw hex colors in component code — add a token to DESIGN.md and src/styles/globals.css instead (DS-01).",
+        },
+      ],
+    },
+  },
+  {
     files: ["src/**/*.{ts,tsx}"],
     plugins: { boundaries },
     settings: {

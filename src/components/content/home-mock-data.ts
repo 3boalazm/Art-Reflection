@@ -358,6 +358,17 @@ export const roomTiles = [
   { id: "b" as const, workId: "work21" },
 ];
 
+/**
+ * Loading-state gradients behind the room tiles, keyed the same as
+ * `roomTiles` — real-world placeholder colors (06 §3 "Content colors: data,
+ * not tokens"), not design-system tokens, so they live here rather than as
+ * component-code literals (DS-01's hex-color lint rule, `eslint.config.mjs`).
+ */
+export const roomTileGradients: Record<"a" | "b", string> = {
+  a: "radial-gradient(130% 130% at 15% 0%, #3A332A 0%, #1B1711 70%)",
+  b: "radial-gradient(130% 130% at 85% 0%, #7A2B22 0%, #231512 70%)",
+};
+
 /** Mood/room facet tiles: stable site taxonomy, not placeholder catalog data — labels and alt text live in messages. */
 export const facetTiles = [
   { slug: "calm", image: "calm.webp" },
