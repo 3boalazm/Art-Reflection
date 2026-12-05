@@ -167,55 +167,57 @@ land with CAT-01 (taxonomy + catalog), PRC-02 (price rules) and PRC-07
 (shipping zones) — the script logs exactly this, in place of the previous
 stub's generic "nothing to seed yet".
 
-## Verification — one real gap
+## Verification
 
 `pnpm lint`, `pnpm typecheck`, `pnpm test` (22 tests), `pnpm build`, and
 `pnpm test:e2e` (14 tests, F-02/F-03's specs included) all pass.
 `pnpm generate:types` and `payload migrate:create` both ran for real — they
 need no database connection (see "Migration workflow" above).
 
-**`payload migrate`, `migrate:status` and `pnpm db:seed` could not be run
-against a real database in this environment.** `.env.local`'s
-`DATABASE_URL`/`DATABASE_URL_UNPOOLED` point at `localhost:5432`, and nothing
-is listening there (confirmed: `migrate:status` fails with `ECONNREFUSED
-127.0.0.1:5432` / `::1:5432`). This isn't a misconfiguration to fix in this
-story — it matches 08 §13's own CI pipeline, which runs integration checks
-against a disposable PostgreSQL *service container*, not the shared Neon
-database, and runs `payload migrate` against the real database only from the
-automated merge-to-main deploy step. The real Neon credentials
-(`DATABASE_URL`/`DATABASE_URL_UNPOOLED`) live only in Vercel's encrypted
-project env vars (confirmed in F-03); nothing in this checkout or this
-session's tooling can read or inject them locally.
+**Original gap:** at the time this story was first implemented, neither
+migration had actually been *applied* to a real database — `.env.local`'s
+`DATABASE_URL`/`DATABASE_URL_UNPOOLED` pointed at `localhost:5432` with
+nothing listening, and the real Neon credentials lived only in Vercel's
+encrypted project env vars, which this checkout couldn't read. This matched
+08 §13's own CI design (integration tests use a disposable Postgres service
+container; the real database is only touched by the deploy pipeline).
 
-**Practical effect:** the migration files above are real and were generated
-by Payload's own tooling (not guessed), but neither migration has actually
-been *applied* to any database, and the seed script has not been *run*
-end-to-end. Both need to run once, for real, before this story's database
-changes take effect:
+**How it closed:** a `vercel-build` script was added to `package.json`
+(`payload migrate && next build`) — Vercel runs this instead of the plain
+`build` script when it's present, so every deploy applies pending
+migrations first, using Vercel's own injected environment. The project
+owner then added the missing `DATABASE_URL_UNPOOLED` env var (Vercel had
+auto-created `DATABASE_URL` as **Sensitive** — unreadable by anyone,
+including the CLI, once set — but had never created an unpooled one) and
+merged this story's PR, which triggered the real Production deploy. Its
+build log confirms both migrations applied cleanly:
 
-- `pnpm payload migrate` — against a database the runner can actually reach:
-  a local Postgres (`DATABASE_URL`/`DATABASE_URL_UNPOOLED` in `.env.local`
-  pointed at it), or the real Neon database from an environment that holds
-  its credentials (the Vercel deploy pipeline once F-03's migrate-before-
-  deploy step exists, or the owner's own machine with the real values).
-- `pnpm db:seed`, with `SEED_OWNER_PASSWORD` set — this also creates a staff
-  account, which is the kind of action this project's own tooling asks a
-  person to confirm rather than run unattended.
+```
+Migrating: 20261205_111414_baseline
+Migrated:  20261205_111414_baseline (319ms)
+Migrating: 20261205_120000_infra_conventions
+Migrated:  20261205_120000_infra_conventions (222ms)
+Done.
+```
 
-**Update:** the migrate-before-deploy step now exists. `package.json` has a
-`vercel-build` script (`payload migrate && next build`) — Vercel runs this
-instead of the plain `build` script when it's present (documented Vercel
-convention), so every deploy applies pending migrations first, using
-Vercel's own injected environment. This keeps the real connection string
-inside Vercel's build environment; it is never pulled into a contributor's
-shell or this session. `DATABASE_URL` was also found marked **Sensitive** in
-Vercel (its value can't be read back by anyone, CLI included, once set —
-by design), and at the time of writing `DATABASE_URL_UNPOOLED` does not yet
-exist in any Vercel environment: the project owner still needs to add it
-(from Neon's own dashboard, which holds the real values) before the first
-migrate-on-deploy can succeed. `pnpm db:seed` is deliberately left out of
-`vercel-build` — it creates an account and this project's own tooling
-requires a person to run that, not an unattended deploy step.
+`payload migrate:status` against the real database (run locally over the
+non-Sensitive `DATABASE_URL_UNPOOLED`, since the pooled one can't be read
+back locally) confirms both as `Ran: Yes`. `pnpm db:seed` was run twice in a
+row against the same real database: the first run created the owner
+account, the second reported it "already exists ... nothing duplicated" —
+confirmed idempotent, not just reasoned about.
+
+`pnpm db:seed` stays out of `vercel-build` on purpose — it creates an
+account, and this project's own tooling asks a person to run that, not an
+unattended deploy step.
+
+**Separate finding, not this story's scope:** `PAYLOAD_SECRET` in Vercel's
+Production environment appears to still be its original placeholder value
+(not independently confirmed byte-for-byte — printing it was correctly
+refused — but its length matches the placeholder exactly). If so, the
+app's session/auth signing secret is a guessable literal in production,
+which is a real security issue worth the owner's attention; rotating it is
+outside F-04's scope.
 
 ## Alternatives
 
