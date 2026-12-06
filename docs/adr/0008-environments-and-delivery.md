@@ -302,7 +302,7 @@ Previews show the sample catalog instead, on their own database:
 - `scripts/vercel-build.mjs`: a Preview that is cleared to migrate (declared
   `preview`, both hosts different from `NEON_PRODUCTION_HOST`) now also runs
   `scripts/seed.ts --catalog-only` after `payload migrate`. The seed is
-  idempotent and re-checks production on its own. Production never seeds.
+  idempotent and re-checks production on its own. A deploy never seeds production (see Addendum 5 for the one by-hand exception).
   CI asserts this in the isolation matrix (`seedPreviewCatalog`).
 - Owner steps (Neon and Vercel dashboards), in this order:
   1. Create a Neon branch for previews from the production branch's project
@@ -315,3 +315,28 @@ Previews show the sample catalog instead, on their own database:
      value as in Production) in the **Preview** scope.
   Doing step 3 before step 2 makes every Preview build fail closed, on purpose.
 
+
+## Addendum 5 (2026-12-06): the owner opened the production store on the sample catalog
+
+Decision by the owner: the live store shows the sample catalog now, ahead of
+real catalog data. It is the same catalog Previews use (37 sample works,
+placeholder prices, unpriced delivery) and the store is in `preview` mode, so
+every page carries the banner that says so and orders are recorded as
+requests with nothing charged. It must be replaced with the real catalog
+(Q4 to Q10) before the store takes payment.
+
+- Loaded once, by hand, on 2026-12-06: `tags 33, artworks 37, art-collections 4,
+  print-sizes 4, frame-profiles 4, mount-options 2, pricing-tiers 3,
+  price-rules 39, wall-bundle-rules 3, shipping-zones 5`, store mode `preview`.
+- `scripts/seed.ts` still refuses production. The only way past the refusal is
+  `--catalog-only --allow-production=<host>`, where `<host>` must equal the
+  host the unpooled database URL really points at. It is refused on a platform
+  build (`VERCEL_DEPLOYMENT_ID`) and in CI, so a deploy never rewrites
+  production data, and without `--catalog-only` it refuses, so the local-dev
+  owner account is never created there.
+- The seed runs outside a request, so it cannot revalidate the storefront
+  cache; the catalog snapshot (`revalidate: 300`) catches up within five
+  minutes. Staff edits made in the admin revalidate it as usual.
+- Re-running the seed overwrites staff edits to seeded rows (it only adds or
+  corrects, never deletes). Once staff start editing the live catalog, do not
+  run it against production again.
