@@ -5,9 +5,9 @@
  * chrome). Replace this file wholesale once the catalog exists — nothing
  * outside `src/components/content/` should import from it.
  *
- * Titles, meta, alt text, prices and the "New" flag are transcribed from
- * `.design/prototype/index.html`'s own placeholder dictionary and catalog
- * cards (D22) — not real listings.
+ * Titles, artist/category metadata and alt text are illustrative samples
+ * transcribed from the design prototype, not real listings. Prices and
+ * release badges are intentionally not included in this presentation data.
  */
 
 export type HomeArtwork = {
@@ -16,9 +16,6 @@ export type HomeArtwork = {
   image: string;
   /** Loading-state background shown behind the image. */
   swatch: string;
-  isNew: boolean;
-  /** Integer piasters, matching the project's money convention even though this is placeholder display text. */
-  priceFromMinor: number;
   title: { en: string; ar: string };
   /** "Artist · Category" */
   meta: { en: string; ar: string };
@@ -30,8 +27,6 @@ export const homeArtworks: HomeArtwork[] = [
     id: "work1",
     image: "nile-at-dusk.webp",
     swatch: "#EADFCB",
-    isNew: true,
-    priceFromMinor: 95000,
     title: { en: "Nile at Dusk", ar: "النيل عند الغروب" },
     meta: { en: "Mona Rashad · Landscape", ar: "منى رشاد · مناظر طبيعية" },
     alt: {
@@ -43,8 +38,6 @@ export const homeArtworks: HomeArtwork[] = [
     id: "work2",
     image: "grid-study-no-4.webp",
     swatch: "#E3E6DE",
-    isNew: false,
-    priceFromMinor: 125000,
     title: { en: "Grid Study No. 4", ar: "دراسة شبكية 4" },
     meta: { en: "Karim Aboudi · Abstract", ar: "كريم أبودي · تجريدي" },
     alt: {
@@ -56,8 +49,6 @@ export const homeArtworks: HomeArtwork[] = [
     id: "work3",
     image: "warm-forms.webp",
     swatch: "#E6D5CE",
-    isNew: false,
-    priceFromMinor: 98000,
     title: { en: "Warm Forms", ar: "أشكال دافئة" },
     meta: { en: "Laila Hosny · Still life", ar: "ليلى حسني · طبيعة صامتة" },
     alt: {
@@ -69,8 +60,6 @@ export const homeArtworks: HomeArtwork[] = [
     id: "work4",
     image: "sinai-line.webp",
     swatch: "#D9DEE3",
-    isNew: false,
-    priceFromMinor: 110000,
     title: { en: "Sinai Line", ar: "خط سيناء" },
     meta: { en: "Omar Fathy · Landscape", ar: "عمر فتحي · مناظر طبيعية" },
     alt: {
@@ -82,8 +71,6 @@ export const homeArtworks: HomeArtwork[] = [
     id: "work5",
     image: "windswept-fields.webp",
     swatch: "#DCE3D6",
-    isNew: true,
-    priceFromMinor: 105000,
     title: { en: "Windswept Fields", ar: "حقول في مهب الريح" },
     meta: { en: "Yasmin Adel · Landscape", ar: "ياسمين عادل · مناظر طبيعية" },
     alt: {
@@ -95,8 +82,6 @@ export const homeArtworks: HomeArtwork[] = [
     id: "work6",
     image: "doorway-to-the-sky.webp",
     swatch: "#E8DCC2",
-    isNew: true,
-    priceFromMinor: 140000,
     title: { en: "Doorway to the Sky", ar: "باب إلى السماء" },
     meta: { en: "Tarek Younes · Dreamlike", ar: "طارق يونس · حالم" },
     alt: {
@@ -108,8 +93,6 @@ export const homeArtworks: HomeArtwork[] = [
     id: "work7",
     image: "pine-light.webp",
     swatch: "#2E3630",
-    isNew: true,
-    priceFromMinor: 99000,
     title: { en: "Pine Light", ar: "ضوء الصنوبر" },
     meta: { en: "Nour Seif · Landscape", ar: "نور سيف · مناظر طبيعية" },
     alt: {
@@ -121,8 +104,6 @@ export const homeArtworks: HomeArtwork[] = [
     id: "work8",
     image: "tree-at-dusk.webp",
     swatch: "#1F2A3D",
-    isNew: true,
-    priceFromMinor: 115000,
     title: { en: "Tree at Dusk", ar: "شجرة عند الغسق" },
     meta: { en: "Hassan Wagdy · Landscape", ar: "حسن وجدي · مناظر طبيعية" },
     alt: {
@@ -134,8 +115,6 @@ export const homeArtworks: HomeArtwork[] = [
     id: "work9",
     image: "misty-peaks-dawn.webp",
     swatch: "#D7DEE6",
-    isNew: true,
-    priceFromMinor: 130000,
     title: { en: "Misty Peaks at Dawn", ar: "قمم ضبابية عند الفجر" },
     meta: { en: "Dina Metwally · Landscape", ar: "دينا متولي · مناظر طبيعية" },
     alt: {
@@ -147,8 +126,6 @@ export const homeArtworks: HomeArtwork[] = [
     id: "work10",
     image: "forest-sunbeams.webp",
     swatch: "#283324",
-    isNew: true,
-    priceFromMinor: 102000,
     title: { en: "Forest Sunbeams", ar: "أشعة الغابة" },
     meta: { en: "Sherif Nabil · Landscape", ar: "شريف نبيل · مناظر طبيعية" },
     alt: {
@@ -160,8 +137,6 @@ export const homeArtworks: HomeArtwork[] = [
     id: "work11",
     image: "maple-roofline.webp",
     swatch: "#E2DCD2",
-    isNew: true,
-    priceFromMinor: 118000,
     title: { en: "Maple by the Roofline", ar: "القيقب عند السقف" },
     meta: { en: "Mariam Adly · Landscape", ar: "مريم عدلي · مناظر طبيعية" },
     alt: {
@@ -173,8 +148,6 @@ export const homeArtworks: HomeArtwork[] = [
     id: "work12",
     image: "blossom-canyon.webp",
     swatch: "#D8C9A3",
-    isNew: true,
-    priceFromMinor: 125000,
     title: { en: "Blossom Canyon", ar: "وادي الزهور" },
     meta: { en: "Youssef Badr · Dreamlike", ar: "يوسف بدر · حالم" },
     alt: {
@@ -186,8 +159,6 @@ export const homeArtworks: HomeArtwork[] = [
     id: "work13",
     image: "waterfall-gorge.webp",
     swatch: "#3F4F45",
-    isNew: true,
-    priceFromMinor: 132000,
     title: { en: "Gorge Falls", ar: "شلال الوادي" },
     meta: { en: "Tarek Younes · Landscape", ar: "طارق يونس · مناظر طبيعية" },
     alt: {
@@ -199,8 +170,6 @@ export const homeArtworks: HomeArtwork[] = [
     id: "work14",
     image: "frozen-lake-birches.webp",
     swatch: "#E6D9DC",
-    isNew: true,
-    priceFromMinor: 115000,
     title: { en: "Frozen Lake Dawn", ar: "بحيرة متجمدة عند الفجر" },
     meta: { en: "Dina Metwally · Landscape", ar: "دينا متولي · مناظر طبيعية" },
     alt: {
@@ -212,8 +181,6 @@ export const homeArtworks: HomeArtwork[] = [
     id: "work15",
     image: "salt-flat.webp",
     swatch: "#EDEAE2",
-    isNew: true,
-    priceFromMinor: 108000,
     title: { en: "Salt Flat Horizon", ar: "أفق السبخة الملحية" },
     meta: { en: "Nour Seif · Dreamlike", ar: "نور سيف · حالم" },
     alt: {
@@ -225,8 +192,6 @@ export const homeArtworks: HomeArtwork[] = [
     id: "work16",
     image: "rice-terraces.webp",
     swatch: "#5C6B4A",
-    isNew: true,
-    priceFromMinor: 122000,
     title: { en: "Terraced Hills", ar: "التلال المدرجة" },
     meta: { en: "Sherif Nabil · Landscape", ar: "شريف نبيل · مناظر طبيعية" },
     alt: {
@@ -238,8 +203,6 @@ export const homeArtworks: HomeArtwork[] = [
     id: "work17",
     image: "desert-dune-night.webp",
     swatch: "#1B2333",
-    isNew: true,
-    priceFromMinor: 119000,
     title: { en: "Dune Under Stars", ar: "كثبان تحت النجوم" },
     meta: { en: "Hassan Wagdy · Dreamlike", ar: "حسن وجدي · حالم" },
     alt: {
@@ -251,8 +214,6 @@ export const homeArtworks: HomeArtwork[] = [
     id: "work18",
     image: "wheat-field.webp",
     swatch: "#C9C27A",
-    isNew: true,
-    priceFromMinor: 104000,
     title: { en: "Golden Field", ar: "الحقل الذهبي" },
     meta: { en: "Yasmin Adel · Landscape", ar: "ياسمين عادل · مناظر طبيعية" },
     alt: {
@@ -264,8 +225,6 @@ export const homeArtworks: HomeArtwork[] = [
     id: "work19",
     image: "stone-bridge.webp",
     swatch: "#C9A06B",
-    isNew: true,
-    priceFromMinor: 117000,
     title: { en: "Stone Bridge Autumn", ar: "جسر الخريف الحجري" },
     meta: { en: "Omar Fathy · Landscape", ar: "عمر فتحي · مناظر طبيعية" },
     alt: {
@@ -277,8 +236,6 @@ export const homeArtworks: HomeArtwork[] = [
     id: "work20",
     image: "misty-rowboat.webp",
     swatch: "#E9D9DE",
-    isNew: true,
-    priceFromMinor: 109000,
     title: { en: "Misty Rowboat", ar: "قارب في الضباب" },
     meta: { en: "Mariam Adly · Dreamlike", ar: "مريم عدلي · حالم" },
     alt: {
@@ -290,8 +247,6 @@ export const homeArtworks: HomeArtwork[] = [
     id: "work21",
     image: "sandstone-alley.webp",
     swatch: "#C97B4A",
-    isNew: true,
-    priceFromMinor: 123000,
     title: { en: "Sandstone Alley", ar: "ممر الحجر الرملي" },
     meta: { en: "Youssef Badr · Dreamlike", ar: "يوسف بدر · حالم" },
     alt: {
@@ -303,8 +258,6 @@ export const homeArtworks: HomeArtwork[] = [
     id: "work22",
     image: "alpine-lake.webp",
     swatch: "#BFE0DD",
-    isNew: true,
-    priceFromMinor: 126000,
     title: { en: "Alpine Lake", ar: "البحيرة الجبلية" },
     meta: { en: "Laila Hosny · Landscape", ar: "ليلى حسني · مناظر طبيعية" },
     alt: {
@@ -370,7 +323,7 @@ export const roomTileGradients: Record<"a" | "b", string> = {
 };
 
 /** Mood/room facet tiles: stable site taxonomy, not placeholder catalog data — labels and alt text live in messages. */
-export const facetTiles = [
+export const inspirationTiles = [
   { slug: "calm", image: "calm.webp" },
   { slug: "warm", image: "warm.webp" },
   { slug: "bold", image: "bold.webp" },

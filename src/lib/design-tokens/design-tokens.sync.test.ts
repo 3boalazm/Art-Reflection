@@ -69,8 +69,9 @@ describe("every text/control token pair meets WCAG AA", () => {
   };
 
   // Body text and controls need >= 4.5:1 (WCAG 2.2 AA). `ink-3` is
-  // documented as "large text / UI only, not body" (DESIGN.md), so it only
-  // needs the large-text/UI minimum of 3:1.
+  // documented as "large text / UI only, not small text" (DESIGN.md), and
+  // the terracotta accent on dark is reserved for the oversized hero word;
+  // those two pairs use the 3:1 large-text minimum.
   const AA_BODY = 4.5;
   const AA_LARGE_TEXT = 3;
 
@@ -80,6 +81,7 @@ describe("every text/control token pair meets WCAG AA", () => {
     ["ink-2", "ground", AA_BODY],
     ["ink-2", "surface", AA_BODY],
     ["ink-3", "ground", AA_LARGE_TEXT],
+    ["accent", "dark", AA_LARGE_TEXT],
     ["on-accent", "accent", AA_BODY],
     ["on-dark", "dark", AA_BODY],
     ["on-dark", "dark-surface", AA_BODY],

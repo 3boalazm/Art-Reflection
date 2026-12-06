@@ -5,13 +5,6 @@ export async function StudioSection() {
   const t = await getTranslations("studio");
   const isArabic = locale === "ar";
 
-  const stats = [
-    { value: t("stat1Value"), label: t("stat1Label") },
-    { value: t("stat2Value"), label: t("stat2Label") },
-    { value: t("stat3Value"), label: t("stat3Label") },
-    { value: t("stat4Value"), label: t("stat4Label") },
-  ];
-
   const steps = [
     { num: "01", title: t("step1Title"), body: t("step1Body") },
     { num: "02", title: t("step2Title"), body: t("step2Body") },
@@ -23,7 +16,7 @@ export async function StudioSection() {
     : "font-display italic font-semibold";
 
   return (
-    <section id="studio" className="py-24">
+    <section id="studio" className="scroll-mt-16 py-24 md:scroll-mt-16">
       <div className="mx-auto max-w-[1240px] px-6">
         <div className="mb-12 max-w-[60ch]">
           <p className="mb-3 text-[0.8rem] font-bold tracking-wide text-accent uppercase">
@@ -39,31 +32,13 @@ export async function StudioSection() {
           <p className="text-[1.08rem] text-ink-2">{t("lede")}</p>
         </div>
 
-        <div className="grid grid-cols-2 gap-8 md:grid-cols-4">
-          {stats.map((stat) => (
-            <div
-              key={stat.label}
-              className="ps-6"
-              style={{ borderInlineStart: "2px solid var(--color-line-strong)" }}
-            >
-              <div className={`text-[clamp(2.6rem,5vw,4.2rem)] leading-none tabular-nums ${numberClass}`}>
-                {stat.value}
-              </div>
-              <div className="mt-2 text-[0.95rem] text-ink-2">{stat.label}</div>
-            </div>
-          ))}
-        </div>
-
-        <div className="mt-16 grid gap-8 md:grid-cols-3">
+        <div className="grid gap-6 md:grid-cols-3">
           {steps.map((step) => (
-            <div
-              key={step.num}
-              className="rounded-lg border border-line bg-surface p-8 transition-transform duration-200 ease-out hover:-translate-y-1 hover:border-line-strong"
-            >
+            <article key={step.num} className="rounded-lg border border-line bg-surface p-8">
               <div className={`mb-4 text-[1.6rem] text-accent ${numberClass}`}>{step.num}</div>
               <h3 className="m-0 mb-2 text-[1.15rem] font-bold">{step.title}</h3>
               <p className="m-0 text-[0.96rem] text-ink-2">{step.body}</p>
-            </div>
+            </article>
           ))}
         </div>
       </div>

@@ -21,7 +21,7 @@ export async function SiteHeader() {
       <div className="mx-auto flex max-w-[1240px] flex-wrap items-center justify-between gap-6 px-6 py-4">
         <Link
           href="/"
-          className={`whitespace-nowrap text-xl font-semibold tracking-tight ${
+          className={`whitespace-nowrap text-xl font-semibold tracking-tight focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent ${
             isArabic ? "font-arabic" : "font-display"
           }`}
         >
@@ -38,7 +38,7 @@ export async function SiteHeader() {
                 <li key={link.href} className="border-b border-line md:border-none">
                   <a
                     href={link.href}
-                    className="block py-3 hover:text-ink focus-visible:outline-2 focus-visible:outline-accent md:py-2"
+                    className="block py-3 hover:text-ink focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent md:py-2"
                   >
                     {link.label}
                   </a>
@@ -48,15 +48,6 @@ export async function SiteHeader() {
           </nav>
           <div className="flex flex-col items-stretch gap-3 pt-3 md:flex-row md:items-center md:pt-0">
             <LanguageSwitch />
-            <button
-              type="button"
-              disabled
-              aria-disabled="true"
-              aria-label={t("cart")}
-              className="inline-flex min-h-11 cursor-not-allowed items-center justify-center rounded-md border border-line-strong px-6 text-sm font-semibold text-ink-2 opacity-60"
-            >
-              {t("cart")}
-            </button>
           </div>
         </MobileNav>
       </div>

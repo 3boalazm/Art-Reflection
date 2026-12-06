@@ -11,10 +11,10 @@ export async function RoomsSection() {
   const tileLabels = { a: t("tileA"), b: t("tileB") };
 
   return (
-    <section id="rooms" className="bg-dark py-24 text-on-dark">
+    <section id="rooms" className="scroll-mt-16 bg-dark py-24 text-on-dark md:scroll-mt-16">
       <div className="mx-auto max-w-[1240px] px-6">
         <div className="mb-12 max-w-[60ch]">
-          <p className="mb-3 text-[0.8rem] font-bold tracking-wide text-accent uppercase">
+          <p className="mb-3 text-[0.8rem] font-bold tracking-wide text-on-dark uppercase">
             {t("kicker")}
           </p>
           <h2
@@ -26,13 +26,14 @@ export async function RoomsSection() {
           </h2>
         </div>
 
+        <p className="mb-6 text-sm text-on-dark-muted">{t("inspirationNote")}</p>
         <div className="grid gap-6 md:grid-cols-[1.3fr_1fr]">
           {roomTiles.map((tile) => {
             const work = getHomeArtwork(tile.workId);
             return (
               <div
                 key={tile.id}
-                className={`relative flex min-h-80 items-end overflow-hidden rounded-lg p-8 transition-transform duration-200 ease-out hover:-translate-y-1 ${
+                className={`relative flex min-h-80 items-end overflow-hidden rounded-lg p-8 ${
                   tile.id === "a" ? "md:min-h-[420px]" : ""
                 }`}
                 style={{ background: roomTileGradients[tile.id] }}
