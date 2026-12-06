@@ -38,7 +38,7 @@
  *
  * A preview that is cleared to migrate (its own Neon branch) also loads the
  * sample catalog (`scripts/seed.ts --catalog-only`, idempotent), so Preview
- * pages show works. Production never does: the seed refuses there as well.
+ * pages show works. A deploy never seeds production: the seed refuses there as well (ADR 0008 addendum 5).
  *
  * `--plan` prints the decision as JSON and exits without running anything
  * (exit 1 when the decision is FAIL). CI asserts this table.

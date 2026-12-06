@@ -15,8 +15,9 @@ import { serverEnv } from "@/lib/env";
  * What it loads is the PREVIEW catalog: sample works and placeholder prices
  * and delivery fees (`src/lib/catalog/seed-catalog.ts`,
  * `src/lib/pricing/seed-reference.ts`, `src/lib/shipping/seed-zones.ts`).
- * That must never reach production, so the script refuses to run there,
- * before it opens a database connection.
+ * That does not reach production unless the owner asks for it by hand, so the
+ * script refuses to run there, before it opens a database connection, except
+ * with the explicit `--allow-production=<host>` described at `productionOverride`.
  *
  * It logs counts only, never row contents.
  */
@@ -96,13 +97,53 @@ async function seedOwner(payload: Payload): Promise<void> {
   }
 }
 
+/**
+ * The one way to load the preview catalog into the production database: the
+ * owner decides to open the store on the sample catalog (works, placeholder
+ * prices, unpriced delivery, orders recorded as requests, all labelled as such
+ * in the storefront) and runs this by hand, once.
+ *
+ *   pnpm tsx scripts/seed.ts --catalog-only --allow-production=<production endpoint host>
+ *
+ * The flag must name the host the database URL really points at, so a stale
+ * `.env` cannot hit production by accident. It never works from a platform
+ * build or CI (a deploy must not rewrite production data), and it only
+ * clears the production refusal: `--catalog-only` is still required, so the
+ * local-dev owner account is never created there.
+ */
+function productionOverride(): string | null {
+  const flag = process.argv.find((arg) => arg.startsWith("--allow-production="));
+  if (!flag) {
+    return null;
+  }
+  if (process.env.VERCEL_DEPLOYMENT_ID || process.env.CI) {
+    throw new Error("db:seed: --allow-production is refused on a platform build or in CI; run it by hand.");
+  }
+  if (!CATALOG_ONLY) {
+    throw new Error("db:seed: --allow-production needs --catalog-only: the owner account is never created in production.");
+  }
+  const named = normalizeHost(flag.slice("--allow-production=".length));
+  const actual = hostOf(serverEnv.DATABASE_URL_UNPOOLED);
+  if (!named || named !== actual) {
+    throw new Error(
+      `db:seed: --allow-production names "${named || "(empty)"}" but the database URL points at "${actual ?? "unparsable"}"; nothing was written.`,
+    );
+  }
+  return named;
+}
+
 async function main(): Promise<void> {
   const refusal = productionRefusal();
   if (refusal) {
-    throw new Error(
-      `db:seed: refusing to run because ${refusal}. This script loads the preview catalog ` +
-        "(sample works, placeholder prices and delivery fees), which must never be written to production.",
-    );
+    const confirmedHost = productionOverride();
+    if (!confirmedHost) {
+      throw new Error(
+        `db:seed: refusing to run because ${refusal}. This script loads the preview catalog ` +
+          "(sample works, placeholder prices and delivery fees), which is only written to production " +
+          "by hand, with --catalog-only --allow-production=<host>.",
+      );
+    }
+    console.log(`db:seed: loading the preview catalog into ${confirmedHost}, confirmed by --allow-production.`);
   }
 
   const payload = await getPayload({ config });
