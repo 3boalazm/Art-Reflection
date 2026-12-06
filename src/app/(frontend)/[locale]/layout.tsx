@@ -4,7 +4,10 @@ import { NextIntlClientProvider, hasLocale } from "next-intl";
 import { getMessages, getTranslations, setRequestLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
 
+import { Footer } from "@/components/layout/Footer";
+import { SiteHeader } from "@/components/layout/SiteHeader";
 import { routing } from "@/i18n/routing";
+import { getStoreMode } from "@/lib/catalog/queries";
 import {
   DEFAULT_OG_IMAGE_HEIGHT,
   DEFAULT_OG_IMAGE_PATH,
@@ -121,17 +124,35 @@ export default async function LocaleLayout({
   }
 
   setRequestLocale(locale);
-  const messages = await getMessages();
+  const [messages, common, mode] = await Promise.all([
+    getMessages(),
+    getTranslations({ locale, namespace: "common" }),
+    getStoreMode(),
+  ]);
   const dir = locale === "ar" ? "rtl" : "ltr";
+  const skipLabel = common("skipToContent");
 
   return (
     <html
       lang={locale}
       dir={dir}
+      data-scroll-behavior="smooth"
       className={`${fraunces.variable} ${plexSans.variable} ${plexSansArabic.variable}`}
     >
       <body className={locale === "ar" ? "font-arabic" : "font-latin"}>
-        <NextIntlClientProvider messages={messages}>{children}</NextIntlClientProvider>
+        <NextIntlClientProvider messages={messages}>
+          <a
+            href="#main"
+            className="sr-only focus-visible:not-sr-only focus-visible:fixed focus-visible:start-4 focus-visible:top-4 focus-visible:z-50 focus-visible:rounded-sm focus-visible:bg-dark focus-visible:px-4 focus-visible:py-3 focus-visible:text-on-dark"
+          >
+            {skipLabel}
+          </a>
+          <SiteHeader mode={mode} />
+          <main id="main" tabIndex={-1} className="outline-none">
+            {children}
+          </main>
+          <Footer mode={mode} />
+        </NextIntlClientProvider>
       </body>
     </html>
   );

@@ -1,6 +1,13 @@
 import { getTranslations } from "next-intl/server";
 
-/** The generic wait: a quiet block where the page will be, with the status read aloud. */
+/**
+ * The listing's wait: a quiet grid where the works will be, with the status read aloud.
+ *
+ * Deliberately not at the `[locale]` level. A loading boundary starts the
+ * response before the page runs, so a page that then calls `notFound()`
+ * (an unknown work or collection) could only answer 200. Only pages that
+ * can never 404 get one.
+ */
 export default async function Loading() {
   const t = await getTranslations("common");
 

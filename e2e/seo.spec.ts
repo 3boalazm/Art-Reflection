@@ -27,17 +27,19 @@ test("/sitemap.xml is an index of the per-locale sitemaps", async ({ request }) 
   expect(body).toContain("/sitemap/ar.xml");
 });
 
-test("each locale sitemap lists its own home URL", async ({ request }) => {
-  const en = await request.get("/sitemap/en.xml");
-  expect(en.status()).toBe(200);
-  expect(await en.text()).toContain("<loc>https://art-reflection.vercel.app/en</loc>");
+test("each locale sitemap lists its own pages, works and collections, and nothing private", async ({ request }) => {
+  const en = await (await request.get("/sitemap/en.xml")).text();
+  expect(en).toMatch(/<loc>https?:\/\/[^<]+\/en<\/loc>/);
+  expect(en).toMatch(/<loc>[^<]+\/en\/shop<\/loc>/);
+  expect(en).toMatch(/<loc>[^<]+\/en\/art\/nile-at-dusk<\/loc>/);
+  expect(en).toMatch(/<loc>[^<]+\/en\/collections\/quiet-horizons<\/loc>/);
+  expect(en).not.toMatch(/\/(cart|checkout|studio)/);
+  expect(en).not.toMatch(/<loc>[^<]*\?/);
 
-  const ar = await request.get("/sitemap/ar.xml");
-  expect(ar.status()).toBe(200);
-  // Regression: the metadata-route sitemap index used to fall through to
-  // [locale] (404), and a Promise-id bug made every locale sitemap list
-  // the default locale's URL. These assertions pin both.
-  expect(await ar.text()).toContain("<loc>https://art-reflection.vercel.app/ar</loc>");
+  // Regression: a Promise-id bug once made every locale sitemap list the default locale's URLs.
+  const ar = await (await request.get("/sitemap/ar.xml")).text();
+  expect(ar).toMatch(/<loc>[^<]+\/ar\/art\/nile-at-dusk<\/loc>/);
+  expect(ar).not.toMatch(/<loc>[^<]+\/en\//);
 });
 
 test("the web app manifest is served", async ({ request }) => {

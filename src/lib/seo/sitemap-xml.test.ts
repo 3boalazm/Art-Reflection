@@ -29,4 +29,14 @@ describe("buildLocaleSitemap", () => {
     // on every request would mislead crawlers (review round 2, P2).
     expect(xml).not.toContain("<lastmod>");
   });
+
+  it("lists every given path once per locale, each with alternates for the same path", () => {
+    const xml = buildLocaleSitemap(SITE, "ar", LOCALES, "en", ["", "/shop", "/art/nile-at-dusk"]);
+    expect(xml).toContain(`<loc>${SITE}/ar</loc>`);
+    expect(xml).toContain(`<loc>${SITE}/ar/shop</loc>`);
+    expect(xml).toContain(`<loc>${SITE}/ar/art/nile-at-dusk</loc>`);
+    expect(xml).toContain(`hreflang="en" href="${SITE}/en/art/nile-at-dusk"`);
+    expect(xml).toContain(`hreflang="x-default" href="${SITE}/en/art/nile-at-dusk"`);
+    expect(xml.match(/<url>/g)).toHaveLength(3);
+  });
 });

@@ -97,10 +97,10 @@ describe("seedCatalog (real Postgres)", () => {
 });
 
 describe("payloadCatalogRepository.loadSnapshot (real Postgres)", () => {
-  it("returns the 22 published works exactly as the seed defines them", async () => {
+  it("returns the published works exactly as the seed defines them", async () => {
     const snapshot = await payloadCatalogRepository.loadSnapshot();
 
-    expect(snapshot.artworks).toHaveLength(22);
+    expect(snapshot.artworks).toHaveLength(seedArtworks.length);
     // Every field, including each work's tag slugs per type, in their stored order.
     expect(byCode(snapshot.artworks)).toEqual(byCode(seedArtworks));
     // Sorted by code, so the snapshot is the same on every read.
@@ -172,7 +172,7 @@ describe("payloadCatalogRepository.loadSnapshot (real Postgres)", () => {
         data: {
           title: bilingual,
           slug: draftSlug,
-          // Seed codes are 0101-0122; this range never meets them.
+          // Seed codes are 0101-0137; this range never meets them.
           code: String(randomInt(9000, 10000)),
           alt: bilingual,
           description: bilingual,
@@ -216,7 +216,7 @@ describe("payloadCatalogRepository.loadSnapshot (real Postgres)", () => {
       const snapshot = await payloadCatalogRepository.loadSnapshot();
 
       expect(snapshot.artworks.some((artwork) => artwork.slug === draftSlug)).toBe(false);
-      expect(snapshot.artworks).toHaveLength(22);
+      expect(snapshot.artworks).toHaveLength(seedArtworks.length);
       expect(snapshot.tags.some((tag) => tag.slug === tagSlug)).toBe(false);
       // The collection itself is published; its draft member is not shown.
       expect(snapshot.collections.find((collection) => collection.slug === collectionSlug)?.artworkSlugs).toEqual([

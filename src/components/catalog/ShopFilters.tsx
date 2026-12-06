@@ -52,7 +52,7 @@ function Option({
     <>
       {box}
       <span className="min-w-0 flex-1">{label}</span>
-      <span className="text-ink-3 tabular-nums">{formatNumber(count, locale)}</span>
+      <span className="text-ink-2 tabular-nums">{formatNumber(count, locale)}</span>
     </>
   );
 

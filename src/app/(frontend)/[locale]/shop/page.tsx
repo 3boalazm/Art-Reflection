@@ -69,7 +69,7 @@ export default async function ShopPage({ params, searchParams }: Props) {
 
       <div className="motion-rise mt-10 flex flex-wrap items-center gap-3 md:mt-14" style={{ "--i": 2 } as CSSProperties}>
         <SearchForm query={result.query} />
-        <div className="ms-auto flex items-center gap-3">
+        <div className="ms-auto flex flex-wrap items-center gap-3">
           <FilterSheet
             labels={{
               open: active > 0 ? t("filtersActive", { countText: formatNumber(active, locale as AppLocale) }) : t("filters"),

@@ -10,6 +10,7 @@ import {
   StudioFeature,
 } from "@/components/content/HomeSections";
 import { getCatalog, getCollections } from "@/lib/catalog/queries";
+import { serializeJsonLd } from "@/lib/seo/json-ld";
 import { SITE_NAME, getSiteUrl } from "@/lib/seo/site-url";
 
 export default async function HomePage({ params }: { params: Promise<{ locale: string }> }) {
@@ -43,7 +44,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
 
   return (
     <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(structuredData) }} />
       <HomeHero catalog={catalog} />
       <SelectedWorks catalog={catalog} />
       <CollectionRows catalog={catalog} collections={collections} />

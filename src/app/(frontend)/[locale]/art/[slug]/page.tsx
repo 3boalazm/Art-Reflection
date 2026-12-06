@@ -14,6 +14,7 @@ import { TAG_TYPES, tagSlugsOf } from "@/lib/catalog/types";
 import { listConfigurations, normalizeConfig } from "@/lib/pricing/resolve";
 import type { PartialConfig } from "@/lib/pricing/types";
 import { pageMetadata } from "@/lib/seo/metadata";
+import { serializeJsonLd } from "@/lib/seo/json-ld";
 import { SITE_NAME, getSiteUrl } from "@/lib/seo/site-url";
 import type { AppLocale } from "@/lib/types";
 
@@ -159,7 +160,7 @@ export default async function ArtworkPage({ params, searchParams }: Props) {
 
   return (
     <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(structuredData) }} />
       <ArtworkConfigurator
         artwork={{ slug: artwork.slug, title: artwork.title, alt: artwork.alt, image: artwork.image }}
         options={options}

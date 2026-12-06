@@ -160,27 +160,32 @@ describe("foldText", () => {
   });
 });
 
+const TOTAL = seedArtworks.length;
+const LAST_PAGE = Math.ceil(TOTAL / PAGE_SIZE);
+
 describe("runListing", () => {
   it("returns the whole catalog, paginated, for the empty query", () => {
     const result = runListing(catalog, EMPTY_QUERY, seedTags);
-    expect(result.total).toBe(22);
-    expect(result.catalogTotal).toBe(22);
+    expect(result.total).toBe(TOTAL);
+    expect(result.catalogTotal).toBe(TOTAL);
     expect(result.items).toHaveLength(PAGE_SIZE);
-    expect(result.pageCount).toBe(2);
+    expect(result.pageCount).toBe(LAST_PAGE);
     expect(result.items[0]?.curatorRank).toBe(1);
   });
 
   it("gives every work exactly once across the pages", () => {
-    const page1 = runListing(catalog, EMPTY_QUERY, seedTags);
-    const page2 = runListing(catalog, { ...EMPTY_QUERY, page: 2 }, seedTags);
-    const slugs = [...page1.items, ...page2.items].map((a) => a.slug);
-    expect(new Set(slugs).size).toBe(22);
+    const slugs: string[] = [];
+    for (let page = 1; page <= LAST_PAGE; page += 1) {
+      slugs.push(...runListing(catalog, { ...EMPTY_QUERY, page }, seedTags).items.map((a) => a.slug));
+    }
+    expect(slugs).toHaveLength(TOTAL);
+    expect(new Set(slugs).size).toBe(TOTAL);
   });
 
   it("clamps a page past the end to the last page", () => {
     const result = runListing(catalog, { ...EMPTY_QUERY, page: 99 }, seedTags);
-    expect(result.page).toBe(2);
-    expect(result.items).toHaveLength(22 - PAGE_SIZE);
+    expect(result.page).toBe(LAST_PAGE);
+    expect(result.items).toHaveLength(TOTAL - (LAST_PAGE - 1) * PAGE_SIZE);
   });
 
   it("treats values in one facet as alternatives and facets as conjunctions", () => {
@@ -194,7 +199,7 @@ describe("runListing", () => {
       expect(item.moods).toContain("calm");
       expect(item.colors).toContain("blue");
     }
-    expect(both.total).toBeLessThan(either.total + 22);
+    expect(both.total).toBeLessThan(either.total + TOTAL);
   });
 
   it("filters by orientation", () => {
@@ -218,7 +223,7 @@ describe("runListing", () => {
 
   it("sorts by newest and by price in both directions, stably", () => {
     const newest = runListing(catalog, { ...EMPTY_QUERY, sort: "newest" }, seedTags);
-    expect(newest.items[0]?.code).toBe("0122");
+    expect(newest.items[0]?.code).toBe("0137");
 
     const asc = runListing(catalog, { ...EMPTY_QUERY, sort: "price-asc" }, seedTags).items;
     for (let i = 1; i < asc.length; i += 1) {

@@ -48,7 +48,8 @@ export interface Catalog extends CatalogSnapshot {
 }
 
 export const getCatalog = cache(async (): Promise<Catalog> => {
-  const snapshot = await loadCachedSnapshot();
+  // The in-memory backend is already a module read, and caching it would hide seed edits for five minutes.
+  const snapshot = serverEnv.DATA_BACKEND === "memory" ? await loadFreshSnapshot() : await loadCachedSnapshot();
   return {
     ...snapshot,
     listed: snapshot.artworks.map((artwork) => ({
