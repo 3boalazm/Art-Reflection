@@ -56,15 +56,17 @@ export function LogoWordmark({ height, className }: PartProps) {
 interface LockupProps {
   markHeight?: number;
   wordmarkHeight?: number;
+  /** Shrinks the lockup below the sm breakpoint (28 and 14 px) so it shares a 320 px header with the cart and menu buttons. */
+  compact?: boolean;
   className?: string;
 }
 
 /** Mark beside the wordmark, centred on one line. The tagline in the owner's artwork is English only, so it is left out; the localized tagline is set as text. */
-export function LogoLockup({ markHeight = 32, wordmarkHeight = 17, className }: LockupProps) {
+export function LogoLockup({ markHeight = 32, wordmarkHeight = 17, compact = false, className }: LockupProps) {
   return (
     <span dir="ltr" className={cn("inline-flex items-center gap-2.5", className)}>
-      <LogoMark height={markHeight} />
-      <LogoWordmark height={wordmarkHeight} />
+      <LogoMark height={markHeight} className={compact ? "max-sm:h-7 max-sm:w-auto" : undefined} />
+      <LogoWordmark height={wordmarkHeight} className={compact ? "max-sm:h-3.5 max-sm:w-auto" : undefined} />
     </span>
   );
 }

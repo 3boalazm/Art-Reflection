@@ -45,7 +45,7 @@ export async function SiteHeader({ mode }: { mode: StoreMode }) {
             aria-label={t("home")}
             className="inline-flex min-h-11 items-center text-ink"
           >
-            <LogoLockup markHeight={30} wordmarkHeight={16} />
+            <LogoLockup markHeight={30} wordmarkHeight={16} compact />
           </Link>
 
           <HeaderNav items={items} label={t("primary")} className="hidden lg:block" />
@@ -53,7 +53,7 @@ export async function SiteHeader({ mode }: { mode: StoreMode }) {
           <div className="flex items-center gap-3 sm:gap-5">
             {/* useSearchParams needs a Suspense boundary to keep the rest of the header static. */}
             <Suspense fallback={null}>
-              <LanguageSwitch className="hidden lg:inline-flex" />
+              <LanguageSwitch className="max-lg:hidden" />
             </Suspense>
             <CartLink />
             <Suspense fallback={null}>
