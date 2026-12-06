@@ -1,10 +1,10 @@
 import { getLocale, getTranslations } from "next-intl/server";
 
+import { LogoLockup } from "@/components/brand/Logo";
 import { Link } from "@/i18n/navigation";
 import type { StoreMode } from "@/lib/catalog/types";
 import { formatNumber } from "@/lib/format";
 import type { AppLocale } from "@/lib/types";
-import { cn } from "@/lib/ui/cn";
 
 const LINK =
   "inline-flex min-h-11 items-center text-on-dark-muted underline-offset-4 transition-colors duration-(--duration-hover) hover:text-on-dark hover:underline focus-visible:outline-on-dark";
@@ -13,7 +13,6 @@ export async function Footer({ mode }: { mode: StoreMode }) {
   const locale = (await getLocale()) as AppLocale;
   const t = await getTranslations("footer");
   const nav = await getTranslations("nav");
-  const isArabic = locale === "ar";
   const columns = [
     {
       title: t("explore"),
@@ -39,13 +38,9 @@ export async function Footer({ mode }: { mode: StoreMode }) {
     <footer className="mt-24 bg-dark text-on-dark-muted md:mt-36">
       <div className="shell grid gap-12 py-16 md:grid-cols-[1.4fr_1fr_1fr] md:py-20">
         <div>
-          <p
-            className={cn(
-              "text-on-dark",
-              isArabic ? "font-arabic text-4xl font-bold" : "font-display text-5xl font-medium italic",
-            )}
-          >
-            {t("brandFull")}
+          <p className="text-on-dark">
+            <span className="sr-only">{t("brandFull")}</span>
+            <LogoLockup markHeight={48} wordmarkHeight={24} className="max-w-full" />
           </p>
           <p className="mt-4 max-w-[32ch] text-[0.9375rem] leading-relaxed">{t("tagline")}</p>
         </div>
