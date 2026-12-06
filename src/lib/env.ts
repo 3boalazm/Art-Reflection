@@ -1,13 +1,31 @@
 import { z } from "zod";
 
 /**
- * Validated environment access. Import this instead of `process.env` anywhere
- * in the app. A missing required variable throws at module load time, which
- * fails the build/boot rather than a later request (08 §13, F-01).
+ * Validated SERVER environment access. Import this instead of `process.env`
+ * anywhere in server-only code. A missing required variable throws at module
+ * load time, which fails the build/boot rather than a later request (08 §13,
+ * F-01).
  *
- * `NEXT_PUBLIC_*` values are read as literal `process.env.NEXT_PUBLIC_X`
- * expressions so Next.js can statically inline them into the client bundle;
- * only those values are publishable (08 §13).
+ * Never import this from client code (a `"use client"` file or
+ * `instrumentation-client.ts`): this module unconditionally parses every
+ * server secret (`DATABASE_URL`, `PAYLOAD_SECRET`, `CRON_SECRET`, ...) the
+ * moment it loads, and that parse throws in a browser, where none of those
+ * variables exist. That is exactly what happened before this file split:
+ * `src/instrumentation-client.ts` imported `publicEnv` from this same module
+ * to reach `NEXT_PUBLIC_SENTRY_DSN`, which pulled this whole module,
+ * serverEnv included, into the client bundle and crashed on every page load
+ * (silently, since server-rendered HTML was unaffected; only client
+ * hydration broke, visible as dead interactive components like the mobile
+ * nav toggle and the marquee pause button). Client code that needs a
+ * `NEXT_PUBLIC_*` value reads `src/lib/env.public.ts` instead.
+ *
+ * This deliberately does not carry an `import "server-only"` guard: several
+ * legitimate scripts (`scripts/seed.ts`, `payload migrate` via
+ * `scripts/vercel-build.mjs`) import `serverEnv` directly under plain
+ * `tsx`/Node, outside Next's own bundler — the only place that sets the
+ * `react-server` export condition `server-only`'s guard depends on. Without
+ * it, the package throws unconditionally even in these legitimate server
+ * contexts (confirmed: it broke `payload migrate` in CI).
  */
 
 const serverSchema = z.object({
@@ -117,16 +135,6 @@ const serverSchema = z.object({
   }
 });
 
-const publicSchema = z.object({
-  NEXT_PUBLIC_SITE_URL: z.string().min(1, "NEXT_PUBLIC_SITE_URL is required"),
-  NEXT_PUBLIC_MEDIA_URL: z.string().optional(),
-  NEXT_PUBLIC_SENTRY_DSN: z.string().optional(),
-  NEXT_PUBLIC_POSTHOG_KEY: z.string().optional(),
-  NEXT_PUBLIC_POSTHOG_HOST: z.string().optional(),
-  NEXT_PUBLIC_GA_ID: z.string().optional(),
-  NEXT_PUBLIC_META_PIXEL_ID: z.string().optional(),
-});
-
 function parseOrThrow<T extends z.ZodTypeAny>(schema: T, data: unknown, label: string): z.infer<T> {
   const result = schema.safeParse(data);
   if (!result.success) {
@@ -137,19 +145,3 @@ function parseOrThrow<T extends z.ZodTypeAny>(schema: T, data: unknown, label: s
 }
 
 export const serverEnv = parseOrThrow(serverSchema, process.env, "server");
-
-// Literal `process.env.NEXT_PUBLIC_*` accesses, required for Next.js's
-// build-time static replacement into the client bundle.
-export const publicEnv = parseOrThrow(
-  publicSchema,
-  {
-    NEXT_PUBLIC_SITE_URL: process.env.NEXT_PUBLIC_SITE_URL,
-    NEXT_PUBLIC_MEDIA_URL: process.env.NEXT_PUBLIC_MEDIA_URL,
-    NEXT_PUBLIC_SENTRY_DSN: process.env.NEXT_PUBLIC_SENTRY_DSN,
-    NEXT_PUBLIC_POSTHOG_KEY: process.env.NEXT_PUBLIC_POSTHOG_KEY,
-    NEXT_PUBLIC_POSTHOG_HOST: process.env.NEXT_PUBLIC_POSTHOG_HOST,
-    NEXT_PUBLIC_GA_ID: process.env.NEXT_PUBLIC_GA_ID,
-    NEXT_PUBLIC_META_PIXEL_ID: process.env.NEXT_PUBLIC_META_PIXEL_ID,
-  },
-  "public",
-);
