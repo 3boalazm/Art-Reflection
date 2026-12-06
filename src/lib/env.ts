@@ -1,5 +1,3 @@
-import "server-only";
-
 import { z } from "zod";
 
 /**
@@ -8,21 +6,26 @@ import { z } from "zod";
  * load time, which fails the build/boot rather than a later request (08 §13,
  * F-01).
  *
- * The `server-only` import above is deliberate, not decorative: this module
- * unconditionally parses every server secret (`DATABASE_URL`,
- * `PAYLOAD_SECRET`, `CRON_SECRET`, ...) the moment it loads, and that parse
- * throws in a browser, where none of those variables exist. Before this
- * import existed, `src/instrumentation-client.ts` (a client-side file)
- * imported `publicEnv` from this same module to reach
- * `NEXT_PUBLIC_SENTRY_DSN` — which pulled this whole module, serverEnv
- * included, into the client bundle and crashed on every single page load in
- * the browser (silently, since the server-rendered HTML was unaffected; only
- * client hydration broke, visible as dead interactive components like the
- * mobile nav toggle and the marquee pause button). `server-only` now makes
- * that mistake a build error instead of a silent runtime crash. Client code
- * that needs a `NEXT_PUBLIC_*` value reads `src/lib/env.public.ts` instead —
- * see that file for why it has to be a separate module rather than a second
- * export here.
+ * Never import this from client code (a `"use client"` file or
+ * `instrumentation-client.ts`): this module unconditionally parses every
+ * server secret (`DATABASE_URL`, `PAYLOAD_SECRET`, `CRON_SECRET`, ...) the
+ * moment it loads, and that parse throws in a browser, where none of those
+ * variables exist. That is exactly what happened before this file split:
+ * `src/instrumentation-client.ts` imported `publicEnv` from this same module
+ * to reach `NEXT_PUBLIC_SENTRY_DSN`, which pulled this whole module,
+ * serverEnv included, into the client bundle and crashed on every page load
+ * (silently, since server-rendered HTML was unaffected; only client
+ * hydration broke, visible as dead interactive components like the mobile
+ * nav toggle and the marquee pause button). Client code that needs a
+ * `NEXT_PUBLIC_*` value reads `src/lib/env.public.ts` instead.
+ *
+ * This deliberately does not carry an `import "server-only"` guard: several
+ * legitimate scripts (`scripts/seed.ts`, `payload migrate` via
+ * `scripts/vercel-build.mjs`) import `serverEnv` directly under plain
+ * `tsx`/Node, outside Next's own bundler — the only place that sets the
+ * `react-server` export condition `server-only`'s guard depends on. Without
+ * it, the package throws unconditionally even in these legitimate server
+ * contexts (confirmed: it broke `payload migrate` in CI).
  */
 
 const serverSchema = z.object({
