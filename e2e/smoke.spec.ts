@@ -46,3 +46,28 @@ test("the artwork images load and the framed works keep their proportions", asyn
   });
   expect(broken).toEqual([]);
 });
+
+for (const locale of ["en", "ar"]) {
+  test(`${locale} homepage: the hero frames never sit on top of the headline`, async ({ page }) => {
+    for (const width of [1024, 1280, 1440, 1920]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(`/${locale}`);
+      const headline = await page.locator("main h1").boundingBox();
+      expect(headline).not.toBeNull();
+      const frames = page.locator("main section").first().locator('a[href*="/art/"]');
+      const count = await frames.count();
+      expect(count).toBeGreaterThan(0);
+      for (let index = 0; index < count; index += 1) {
+        const box = await frames.nth(index).boundingBox();
+        const overlaps =
+          box !== null &&
+          headline !== null &&
+          box.x < headline.x + headline.width &&
+          box.x + box.width > headline.x &&
+          box.y < headline.y + headline.height &&
+          box.y + box.height > headline.y;
+        expect(overlaps, `${locale} frame ${index} overlaps the headline at ${width}px`).toBe(false);
+      }
+    }
+  });
+}

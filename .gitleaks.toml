@@ -1,0 +1,17 @@
+# Secret scanning keeps the default rules. The one allowance below is for
+# test fixtures: a UUID used as an order idempotency key in a unit test is
+# not a credential, but the generic-api-key rule matches `idempotencyKey: "<uuid>"`.
+# It applies only to test files and only to that exact shape, so a real key
+# anywhere else is still reported.
+
+title = "ART Reflection secret scanning"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "UUID idempotency keys in unit-test fixtures"
+condition = "AND"
+paths = ['''\.test\.tsx?$''']
+regexTarget = "line"
+regexes = ['''idempotencyKey:\s*"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}"''']
