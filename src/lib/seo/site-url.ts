@@ -23,6 +23,12 @@ export const SITE_NAME = "ART Reflection";
  * resolve it against `metadataBase` (or `getSiteUrl()`) at the call site.
  */
 export const DEFAULT_OG_IMAGE_PATH = "/images/og/default.jpg";
+/** The same artwork with the Arabic logo tile (Asset 11), for pages in Arabic. */
+export const DEFAULT_OG_IMAGE_PATH_AR = "/images/og/default-ar.jpg";
+
+export function defaultOgImagePath(locale: string): string {
+  return locale === "ar" ? DEFAULT_OG_IMAGE_PATH_AR : DEFAULT_OG_IMAGE_PATH;
+}
 export const DEFAULT_OG_IMAGE_WIDTH = 1200;
 export const DEFAULT_OG_IMAGE_HEIGHT = 630;
 

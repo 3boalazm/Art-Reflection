@@ -10,8 +10,8 @@ import { routing } from "@/i18n/routing";
 import { getStoreMode } from "@/lib/catalog/queries";
 import {
   DEFAULT_OG_IMAGE_HEIGHT,
-  DEFAULT_OG_IMAGE_PATH,
   DEFAULT_OG_IMAGE_WIDTH,
+  defaultOgImagePath,
   SITE_NAME,
   getSiteUrl,
 } from "@/lib/seo/site-url";
@@ -94,7 +94,7 @@ export async function generateMetadata({
       alternateLocale: otherLocale === "ar" ? "ar_EG" : "en_US",
       images: [
         {
-          url: DEFAULT_OG_IMAGE_PATH,
+          url: defaultOgImagePath(locale),
           width: DEFAULT_OG_IMAGE_WIDTH,
           height: DEFAULT_OG_IMAGE_HEIGHT,
           alt: title,
@@ -105,7 +105,7 @@ export async function generateMetadata({
       card: "summary_large_image",
       title,
       description,
-      images: [DEFAULT_OG_IMAGE_PATH],
+      images: [defaultOgImagePath(locale)],
     },
   };
 }

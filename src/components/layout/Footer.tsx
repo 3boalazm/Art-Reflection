@@ -40,7 +40,7 @@ export async function Footer({ mode }: { mode: StoreMode }) {
         <div>
           <p className="text-on-dark">
             <span className="sr-only">{t("brandFull")}</span>
-            <LogoLockup markHeight={48} wordmarkHeight={24} className="max-w-full" />
+            <LogoLockup script={locale === "ar" ? "arabic" : "latin"} markHeight={48} wordmarkHeight={24} className="max-w-full" />
           </p>
           <p className="mt-4 max-w-[32ch] text-[0.9375rem] leading-relaxed">{t("tagline")}</p>
         </div>

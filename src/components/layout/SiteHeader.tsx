@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 
 import { LogoLockup } from "@/components/brand/Logo";
 import { Link } from "@/i18n/navigation";
@@ -26,6 +26,7 @@ async function PreviewBar() {
 }
 
 export async function SiteHeader({ mode }: { mode: StoreMode }) {
+  const locale = await getLocale();
   const t = await getTranslations("nav");
 
   const items: NavItem[] = [
@@ -45,7 +46,7 @@ export async function SiteHeader({ mode }: { mode: StoreMode }) {
             aria-label={t("home")}
             className="inline-flex min-h-11 items-center text-ink"
           >
-            <LogoLockup markHeight={30} wordmarkHeight={16} compact />
+            <LogoLockup script={locale === "ar" ? "arabic" : "latin"} markHeight={30} wordmarkHeight={16} compact />
           </Link>
 
           <HeaderNav items={items} label={t("primary")} className="hidden lg:block" />
