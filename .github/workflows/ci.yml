@@ -45,6 +45,14 @@ jobs:
     name: Typecheck
     needs: install
     runs-on: ubuntu-latest
+    # `pnpm typecheck` first regenerates src/payload-types.ts (gitignored),
+    # which loads the Payload config and so needs these names to be set.
+    env:
+      DATABASE_URL: postgresql://user:password@localhost:5432/art_reflection
+      DATABASE_URL_UNPOOLED: postgresql://user:password@localhost:5432/art_reflection
+      PAYLOAD_SECRET: ci-build-only-not-a-real-secret
+      NEXT_PUBLIC_SITE_URL: https://art-reflection.vercel.app
+      CRON_SECRET: ci-build-only-not-a-real-secret
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4

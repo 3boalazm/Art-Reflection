@@ -9,10 +9,12 @@
   "packageManager": "pnpm@12.26.0",
   "scripts": {
     "dev": "next dev",
+    "prebuild": "payload generate:types",
     "build": "next build",
     "vercel-build": "node scripts/vercel-build.mjs",
     "start": "next start",
     "lint": "eslint .",
+    "pretypecheck": "payload generate:types",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
