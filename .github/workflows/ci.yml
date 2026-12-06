@@ -213,12 +213,12 @@ jobs:
         run: |
           which psql >/dev/null || (sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client)
           dev_rows=$(psql "$DATABASE_URL_UNPOOLED" -tAc "SELECT count(*) FROM payload_migrations WHERE batch = -1")
-          named=$(psql "$DATABASE_URL_UNPOOLED" -tAc "SELECT count(*) FROM payload_migrations WHERE name IN ('20261205_111414_baseline','20261205_120000_infra_conventions','20261205_143118_add_jobs_queue')")
-          tables=$(psql "$DATABASE_URL_UNPOOLED" -tAc "SELECT (to_regclass('public.staff') IS NOT NULL)::text || ',' || (to_regclass('public.audit_logs') IS NOT NULL)::text")
-          echo "batch=-1 rows: $dev_rows; named migrations applied: $named; staff,audit_logs: $tables"
+          named=$(psql "$DATABASE_URL_UNPOOLED" -tAc "SELECT count(*) FROM payload_migrations WHERE name IN ('20261205_111414_baseline','20261205_120000_infra_conventions','20261205_143118_add_jobs_queue','20261206_083853_catalog_commerce','20261206_090000_catalog_commerce_constraints')")
+          tables=$(psql "$DATABASE_URL_UNPOOLED" -tAc "SELECT (to_regclass('public.staff') IS NOT NULL)::text || ',' || (to_regclass('public.audit_logs') IS NOT NULL)::text || ',' || (to_regclass('public.artworks') IS NOT NULL)::text || ',' || (to_regclass('public.carts') IS NOT NULL)::text || ',' || (to_regclass('public.orders') IS NOT NULL)::text || ',' || (to_regclass('public.order_events') IS NOT NULL)::text")
+          echo "batch=-1 rows: $dev_rows; named migrations applied: $named; staff,audit_logs,artworks,carts,orders,order_events: $tables"
           [ "$dev_rows" = "0" ] || { echo "::error::payload_migrations contains batch=-1 dev-push rows"; exit 1; }
-          [ "$named" = "3" ] || { echo "::error::expected baseline+infra+jobs migrations applied, got $named"; exit 1; }
-          [ "$tables" = "true,true" ] || { echo "::error::staff/audit_logs tables missing: $tables"; exit 1; }
+          [ "$named" = "5" ] || { echo "::error::expected baseline+infra+jobs+catalog_commerce+constraints migrations applied, got $named"; exit 1; }
+          [ "$tables" = "true,true,true,true,true,true" ] || { echo "::error::expected tables missing: $tables"; exit 1; }
       - name: Re-running migrate is a no-op (no prompt, no new marker)
         run: |
           NODE_ENV=production pnpm exec payload migrate
@@ -237,13 +237,32 @@ jobs:
           echo "batch=-1 rows after diagnostic migrate: $rows"
           [ "$rows" = "1" ] || { echo "::error::legacy batch=-1 marker was not preserved/detected (rows=$rows) — migrate must never silently clear it"; exit 1; }
 
+  # The browser tests run against the real stack: a disposable PostgreSQL
+  # service, migrated and loaded with the preview catalog, so every page,
+  # the cart and checkout go through the Payload adapters (DATA_BACKEND is
+  # left unset, which means `payload`). The database has to be ready before
+  # `pnpm build`, because statically rendered catalog pages read it then.
   e2e:
     name: E2E tests
     needs: build
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: art_reflection_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
     env:
-      DATABASE_URL: postgresql://user:password@localhost:5432/art_reflection
-      DATABASE_URL_UNPOOLED: postgresql://user:password@localhost:5432/art_reflection
+      DATABASE_URL: postgres://postgres:postgres@localhost:5432/art_reflection_test
+      DATABASE_URL_UNPOOLED: postgres://postgres:postgres@localhost:5432/art_reflection_test
       PAYLOAD_SECRET: ci-build-only-not-a-real-secret
       NEXT_PUBLIC_SITE_URL: https://art-reflection.vercel.app
       CRON_SECRET: ci-build-only-not-a-real-secret
@@ -257,6 +276,9 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - run: pnpm payload migrate
+      # No owner account here (CI has no SEED_OWNER_PASSWORD): the storefront needs only the catalog.
+      - run: pnpm tsx scripts/seed.ts --catalog-only
       - run: pnpm build
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm test:e2e
