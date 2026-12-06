@@ -16,6 +16,9 @@ export default defineConfig({
     alias: {
       "@": path.resolve(dirname, "./src"),
       "@payload-config": path.resolve(dirname, "./payload.config.ts"),
+      // See vitest.config.ts: the real `server-only` package throws
+      // unconditionally outside Next's own bundler.
+      "server-only": path.resolve(dirname, "./src/lib/test/server-only-shim.ts"),
     },
   },
   test: {

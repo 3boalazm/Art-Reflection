@@ -1,5 +1,5 @@
 import * as Sentry from "@sentry/nextjs";
-import { publicEnv } from "@/lib/env";
+import { publicEnv } from "@/lib/env.public";
 
 /**
  * No-ops safely when NEXT_PUBLIC_SENTRY_DSN is unset, so this is safe to ship

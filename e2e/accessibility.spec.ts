@@ -8,6 +8,16 @@ test.describe("homepage accessibility baseline", () => {
     test(`${locale} homepage has no WCAG 2.2 A/AA axe violations`, async ({ page }) => {
       await page.goto(`/${locale}`);
 
+      // The hero's words fade/slide in over ~1.5s (word-in animation,
+      // staggered per word). Scanning mid-animation samples a transient,
+      // partially-transparent color and reports a false color-contrast
+      // violation for the fully-rendered state. Wait for it to settle.
+      await page.waitForFunction(() =>
+        Array.from(document.querySelectorAll("h1 span > span")).every(
+          (element) => getComputedStyle(element).opacity === "1",
+        ),
+      );
+
       const results = await new AxeBuilder({ page })
         .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
         .analyze();

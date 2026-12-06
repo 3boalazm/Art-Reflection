@@ -10,6 +10,12 @@ export default defineConfig({
   resolve: {
     alias: {
       "@": path.resolve(dirname, "./src"),
+      // `server-only`'s real package throws unconditionally outside Next's
+      // own bundler (see src/lib/test/server-only-shim.ts for why) — stub
+      // it out for tests, which still exercise the real client/server
+      // module boundary via env.ts vs. env.public.ts, just not via this
+      // package's own enforcement mechanism.
+      "server-only": path.resolve(dirname, "./src/lib/test/server-only-shim.ts"),
     },
   },
   test: {

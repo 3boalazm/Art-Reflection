@@ -28,7 +28,19 @@ export function MobileNav({
   }, [open]);
 
   function handleMenuClick(event: MouseEvent<HTMLDivElement>) {
-    if (!(event.target instanceof Element) || !event.target.closest("a")) return;
+    const link = event.target instanceof Element ? event.target.closest("a") : null;
+    if (!link) return;
+
+    // For a same-page hash link, the browser's own default action (run
+    // after this handler) scrolls to the target and, since these section
+    // headings aren't focusable, moves focus to <body> — clobbering the
+    // triggerRef.focus() below. Take over the navigation so that never runs.
+    const href = link.getAttribute("href");
+    if (href?.startsWith("#") && href.length > 1) {
+      event.preventDefault();
+      document.getElementById(href.slice(1))?.scrollIntoView();
+      history.pushState(null, "", href);
+    }
 
     setOpen(false);
     // The selected link is hidden when the disclosure closes. Keep focus on
