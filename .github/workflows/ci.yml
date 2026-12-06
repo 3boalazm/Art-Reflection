@@ -216,6 +216,11 @@ jobs:
           plan_migrates "preview + preview + hosts differ from production" env VERCEL_ENV=preview DATABASE_ENVIRONMENT=preview NEON_PRODUCTION_HOST=ep-prod.example.neon.tech node scripts/vercel-build.mjs --plan
           plan_skips "preview + unset declaration + production host unknown" env VERCEL_ENV=preview DATABASE_ENVIRONMENT= NEON_PRODUCTION_HOST= node scripts/vercel-build.mjs --plan
           plan_fails "preview + unset declaration + hosts are production" env VERCEL_ENV=preview DATABASE_ENVIRONMENT= NEON_PRODUCTION_HOST=localhost node scripts/vercel-build.mjs --plan
+          # The sample catalog is seeded into a verified preview branch, and only there.
+          plan_seeds() { desc="$1"; want="$2"; shift; shift; out=$("$@") || { echo "::error::$desc: plan failed: $out"; exit 1; }; got=false; echo "$out" | grep -q '"seedPreviewCatalog":true' && got=true; [ "$got" = "$want" ] || { echo "::error::$desc: expected seedPreviewCatalog=$want, got: $out"; exit 1; }; echo "ok (seed=$want): $desc"; }
+          plan_seeds "preview on its own branch seeds the sample catalog" true env VERCEL_ENV=preview DATABASE_ENVIRONMENT=preview NEON_PRODUCTION_HOST=ep-prod.example.neon.tech node scripts/vercel-build.mjs --plan
+          plan_seeds "production never seeds" false env VERCEL_ENV=production DATABASE_ENVIRONMENT=production NEON_PRODUCTION_HOST=localhost node scripts/vercel-build.mjs --plan
+          plan_seeds "preview with an undeclared database never seeds" false env VERCEL_ENV=preview DATABASE_ENVIRONMENT= NEON_PRODUCTION_HOST= node scripts/vercel-build.mjs --plan
           plan_migrates "development + development" env VERCEL_ENV=development DATABASE_ENVIRONMENT=development NEON_PRODUCTION_HOST= node scripts/vercel-build.mjs --plan
           plan_fails "development + production declaration" env VERCEL_ENV=development DATABASE_ENVIRONMENT=production NEON_PRODUCTION_HOST= node scripts/vercel-build.mjs --plan
           plan_fails "development + unset declaration" env VERCEL_ENV=development DATABASE_ENVIRONMENT= NEON_PRODUCTION_HOST= node scripts/vercel-build.mjs --plan

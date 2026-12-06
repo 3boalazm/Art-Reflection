@@ -55,7 +55,10 @@ test.describe("finding a work", () => {
 
   test("sorting by price puts the cheapest first, and the order is stable", async ({ page }) => {
     await page.goto("/en/shop?sort=price-asc");
-    const prices = await page.locator("main li").evaluateAll((items) =>
+    // The results stream in after the loading skeleton: wait for them before reading.
+    const cards = page.locator('main li:has(a[href*="/art/"])');
+    await expect(cards.first()).toBeVisible();
+    const prices = await cards.evaluateAll((items) =>
       items
         .map((item) => /EGP\s*([\d,]+)/.exec(item.textContent ?? "")?.[1])
         .filter(Boolean)

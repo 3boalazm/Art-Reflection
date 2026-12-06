@@ -36,6 +36,10 @@
  * guard in `src/lib/env.ts` covers the boot-time side once
  * `NEON_PRODUCTION_HOST` is known.
  *
+ * A preview that is cleared to migrate (its own Neon branch) also loads the
+ * sample catalog (`scripts/seed.ts --catalog-only`, idempotent), so Preview
+ * pages show works. Production never does: the seed refuses there as well.
+ *
  * `--plan` prints the decision as JSON and exits without running anything
  * (exit 1 when the decision is FAIL). CI asserts this table.
  */
@@ -146,8 +150,11 @@ function resolvePlan(env) {
       );
     }
     // usesProductionDatabase already failed above; reaching here proves both
-    // configured hosts differ from production.
-    return { target, databaseEnvironment, migrate: true, hosts };
+    // configured hosts differ from production. A preview database is a
+    // sample-data database: it gets the preview catalog after migrating so
+    // the pages have works to show. Never production (the seed script also
+    // refuses there, independently).
+    return { target, databaseEnvironment, migrate: true, seedPreviewCatalog: true, hosts };
   }
 
   // development target (local deliberate runs of vercel-build)
@@ -212,6 +219,11 @@ if (plan.migrate) {
   console.warn(
     "Skipping migrations: this deploy target is not cleared to migrate its configured database (see ADR 0008 addendum).",
   );
+}
+
+if (plan.seedPreviewCatalog) {
+  // Idempotent: rows are matched by natural key, so every preview build is a no-op after the first.
+  run("pnpm", ["exec", "tsx", "scripts/seed.ts", "--catalog-only"], "seed preview catalog");
 }
 
 run("pnpm", ["build"], "next build");

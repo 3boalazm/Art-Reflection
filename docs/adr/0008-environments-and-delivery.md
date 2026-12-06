@@ -289,3 +289,29 @@ set `DATABASE_ENVIRONMENT` per scope **and** `NEON_PRODUCTION_HOST`
 (production unpooled hostname, not a secret) in both scopes, confirm
 regions. Until then previews build without migrating and production
 deploys fail closed at the identity check — both safe, neither complete.
+
+## Addendum 4 (2026-12-06): Preview gets its own Neon branch and the sample catalog
+
+The production database holds the catalog tables but, by design, no works:
+`scripts/seed.ts` loads sample works with placeholder prices and refuses
+to run against production. The live shop therefore shows no works until
+real catalog data exists (business questions Q4 to Q10).
+
+Previews show the sample catalog instead, on their own database:
+
+- `scripts/vercel-build.mjs`: a Preview that is cleared to migrate (declared
+  `preview`, both hosts different from `NEON_PRODUCTION_HOST`) now also runs
+  `scripts/seed.ts --catalog-only` after `payload migrate`. The seed is
+  idempotent and re-checks production on its own. Production never seeds.
+  CI asserts this in the isolation matrix (`seedPreviewCatalog`).
+- Owner steps (Neon and Vercel dashboards), in this order:
+  1. Create a Neon branch for previews from the production branch's project
+     (or enable the Neon integration's "branch per preview" and connect it to
+     this Vercel project, which currently has no connected project).
+  2. In Vercel, set `DATABASE_URL` and `DATABASE_URL_UNPOOLED` in the
+     **Preview** scope to that branch's pooled and unpooled strings. Today
+     Preview shares the production strings.
+  3. Set `DATABASE_ENVIRONMENT=preview` and `NEON_PRODUCTION_HOST` (the same
+     value as in Production) in the **Preview** scope.
+  Doing step 3 before step 2 makes every Preview build fail closed, on purpose.
+
