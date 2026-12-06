@@ -128,6 +128,10 @@ jobs:
     needs: install
     runs-on: ubuntu-latest
     env:
+      # Catalog pages are prerendered at build time. This job has no database,
+      # so it builds against the seed catalog; the real database path is
+      # built by "Vercel build (migrations)" and "E2E tests", which have one.
+      DATA_BACKEND: memory
       DATABASE_URL: postgresql://user:password@localhost:5432/art_reflection
       DATABASE_URL_UNPOOLED: postgresql://user:password@localhost:5432/art_reflection
       PAYLOAD_SECRET: ci-build-only-not-a-real-secret
