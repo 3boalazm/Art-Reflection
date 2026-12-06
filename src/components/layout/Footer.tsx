@@ -1,61 +1,74 @@
-import Image from "next/image";
 import { getLocale, getTranslations } from "next-intl/server";
 
-import { footerGalleryWorkIds, getHomeArtwork } from "@/components/content/home-mock-data";
+import { Link } from "@/i18n/navigation";
+import type { StoreMode } from "@/lib/catalog/types";
+import { formatNumber } from "@/lib/format";
+import type { AppLocale } from "@/lib/types";
+import { cn } from "@/lib/ui/cn";
 
-export async function Footer() {
-  const locale = await getLocale() as "en" | "ar";
+const LINK =
+  "inline-flex min-h-11 items-center text-on-dark-muted underline-offset-4 transition-colors duration-(--duration-hover) hover:text-on-dark hover:underline focus-visible:outline-on-dark";
+
+export async function Footer({ mode }: { mode: StoreMode }) {
+  const locale = (await getLocale()) as AppLocale;
   const t = await getTranslations("footer");
+  const nav = await getTranslations("nav");
   const isArabic = locale === "ar";
-  const works = footerGalleryWorkIds.map(getHomeArtwork);
+  const columns = [
+    {
+      title: t("explore"),
+      links: [
+        { href: "/shop", label: nav("shop") },
+        { href: "/collections", label: nav("collections") },
+        { href: "/studio/wall", label: nav("studio") },
+      ],
+    },
+    {
+      title: t("support"),
+      links: [
+        { href: "/about", label: nav("about") },
+        { href: "/help", label: nav("help") },
+        { href: "/cart", label: nav("cart") },
+      ],
+    },
+  ];
+  // Years are not grouped: 2026, never 2,026.
+  const year = formatNumber(new Date().getFullYear(), locale).replace(/[^0-9]/g, "");
 
   return (
-    <footer id="about" className="scroll-mt-16 bg-dark pt-16 pb-10 text-on-dark-muted md:scroll-mt-16">
-      <div className="mx-auto max-w-[1240px] px-6">
-        <div aria-hidden="true">
-          <p className="mb-6 text-sm font-bold tracking-wide text-on-dark uppercase">
-            {t("galleryKicker")}
+    <footer className="mt-24 bg-dark text-on-dark-muted md:mt-36">
+      <div className="shell grid gap-12 py-16 md:grid-cols-[1.4fr_1fr_1fr] md:py-20">
+        <div>
+          <p
+            className={cn(
+              "text-on-dark",
+              isArabic ? "font-arabic text-4xl font-bold" : "font-display text-5xl font-medium italic",
+            )}
+          >
+            {t("brandFull")}
           </p>
-          <div className="mb-12 grid grid-cols-3 gap-4 sm:grid-cols-4 md:grid-cols-7">
-            {works.map((work) => (
-              <div
-                key={work.id}
-                className="relative aspect-[4/5] overflow-hidden rounded-md bg-surface-sunken"
-              >
-                <Image
-                  src={`/images/art/${work.image}`}
-                  alt=""
-                  fill
-                  sizes="(min-width: 768px) 14vw, 25vw"
-                  className="object-cover"
-                />
-              </div>
-            ))}
-          </div>
+          <p className="mt-4 max-w-[32ch] text-[0.9375rem] leading-relaxed">{t("tagline")}</p>
         </div>
 
-        <p
-          className={`mb-8 text-[2.2rem] text-on-dark ${
-            isArabic ? "font-arabic font-bold" : "font-display font-medium italic"
-          }`}
-        >
-          {t("brandFull")}
-        </p>
-
-        <div className="flex flex-wrap items-center justify-between gap-4 border-t border-on-dark/14 pt-8 text-[0.88rem]">
-          <p>{t("tagline")}</p>
-          <ul className="flex gap-6">
-            <li>
-              <a href="#shop" className="hover:text-on-dark focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-on-dark">
-                {t("shop")}
-              </a>
-            </li>
-            <li>
-              <a href="#studio" className="hover:text-on-dark focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-on-dark">
-                {t("studio")}
-              </a>
-            </li>
-          </ul>
+        {columns.map((column) => (
+          <nav key={column.title} aria-label={column.title}>
+            <h2 className="mb-2 text-sm font-semibold text-on-dark">{column.title}</h2>
+            <ul>
+              {column.links.map((link) => (
+                <li key={link.href}>
+                  <Link href={link.href} className={LINK}>
+                    {link.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        ))}
+      </div>
+      <div className="border-t border-on-dark/15">
+        <div className="shell flex flex-wrap items-center justify-between gap-x-8 gap-y-2 py-6 text-[0.8125rem]">
+          <p>{t("rights", { year })}</p>
+          {mode === "preview" ? <p>{t("preview")}</p> : null}
         </div>
       </div>
     </footer>

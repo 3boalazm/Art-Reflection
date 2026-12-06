@@ -1,19 +1,21 @@
-import { getTranslations, setRequestLocale } from "next-intl/server";
+import { setRequestLocale } from "next-intl/server";
 
-import { Footer } from "@/components/layout/Footer";
-import { SiteHeader } from "@/components/layout/SiteHeader";
-import { Hero } from "@/components/content/Hero";
-import { Marquee } from "@/components/content/Marquee";
-import { RoomsSection } from "@/components/content/RoomsSection";
-import { ShopSection } from "@/components/content/ShopSection";
-import { Statement } from "@/components/content/Statement";
-import { StudioSection } from "@/components/content/StudioSection";
+import {
+  BrowseTiles,
+  Closing,
+  CollectionRows,
+  HomeHero,
+  MadeSection,
+  SelectedWorks,
+  StudioFeature,
+} from "@/components/content/HomeSections";
+import { getCatalog, getCollections } from "@/lib/catalog/queries";
 import { SITE_NAME, getSiteUrl } from "@/lib/seo/site-url";
 
 export default async function HomePage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   setRequestLocale(locale);
-  const t = await getTranslations("common");
+  const [catalog, collections] = await Promise.all([getCatalog(), getCollections()]);
 
   // Organization + WebSite structured data on each locale's home (02 §5,
   // CNT-08). Absolute URLs only, from the canonical site URL.
@@ -41,26 +43,14 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
 
   return (
     <>
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
-      />
-      <a
-        href="#main"
-        className="sr-only focus:not-sr-only focus:fixed focus:start-4 focus:top-4 focus:z-[100] focus:rounded-md focus:bg-ink focus:px-4 focus:py-3 focus:text-ground"
-      >
-        {t("skipToContent")}
-      </a>
-      <SiteHeader />
-      <main id="main">
-        <Hero />
-        <Marquee />
-        <StudioSection />
-        <Statement />
-        <ShopSection />
-        <RoomsSection />
-      </main>
-      <Footer />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }} />
+      <HomeHero catalog={catalog} />
+      <SelectedWorks catalog={catalog} />
+      <CollectionRows catalog={catalog} collections={collections} />
+      <StudioFeature catalog={catalog} />
+      <MadeSection catalog={catalog} />
+      <BrowseTiles catalog={catalog} />
+      <Closing />
     </>
   );
 }

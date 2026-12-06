@@ -78,6 +78,13 @@ const serverSchema = z.object({
   SENTRY_DSN: z.string().optional(),
   META_CAPI_TOKEN: z.string().optional(),
 
+  // Where the catalog, carts and orders are stored. `payload` (the default)
+  // is the real database. `memory` serves the preview catalog from the seed
+  // modules and keeps carts and orders in process memory: for local
+  // development and the end-to-end suite on a machine with no disposable
+  // Postgres. Refused in a production deployment below.
+  DATA_BACKEND: z.enum(["payload", "memory"]).default("payload"),
+
   // Dev tooling — used only by `scripts/seed.ts` (F-04).
   SEED_OWNER_PASSWORD: z.string().optional(),
 
@@ -120,6 +127,16 @@ const serverSchema = z.object({
           "never use production credentials (ADR 0008 addendum).",
       });
     }
+  }
+
+  // Process memory is not a store: on serverless it differs per instance
+  // and vanishes on every cold start. It must never back a real deployment.
+  if (values.DATA_BACKEND === "memory" && process.env.VERCEL_ENV === "production") {
+    ctx.addIssue({
+      code: "custom",
+      path: ["DATA_BACKEND"],
+      message: "DATA_BACKEND=memory is for local development and tests only; production must use the database.",
+    });
   }
 
   if (

@@ -1,56 +1,76 @@
+import { Suspense } from "react";
 import { getLocale, getTranslations } from "next-intl/server";
 
 import { Link } from "@/i18n/navigation";
-import { LanguageSwitch } from "@/components/layout/LanguageSwitch";
-import { MobileNav } from "@/components/layout/MobileNav";
+import type { StoreMode } from "@/lib/catalog/types";
+import { cn } from "@/lib/ui/cn";
 
-export async function SiteHeader() {
+import { CartLink } from "./CartLink";
+import { HeaderNav, type NavItem } from "./HeaderNav";
+import { LanguageSwitch } from "./LanguageSwitch";
+import { MobileMenu } from "./MobileMenu";
+
+/** The line above the header while the store is a preview: said once, plainly, on every page. */
+async function PreviewBar() {
+  const t = await getTranslations("preview");
+  return (
+    <div role="note" className="bg-dark text-on-dark">
+      <p className="shell py-2 text-[0.8125rem] leading-snug">
+        {t("bar")}{" "}
+        <Link href="/help#preview" className="font-semibold underline underline-offset-2 hover:text-surface">
+          {t("link")}
+        </Link>
+      </p>
+    </div>
+  );
+}
+
+export async function SiteHeader({ mode }: { mode: StoreMode }) {
   const locale = await getLocale();
   const t = await getTranslations("nav");
   const isArabic = locale === "ar";
 
-  const links = [
-    { href: "#shop", label: t("shop") },
-    { href: "#studio", label: t("studio") },
-    { href: "#rooms", label: t("rooms") },
-    { href: "#about", label: t("about") },
+  const items: NavItem[] = [
+    { href: "/shop", label: t("shop") },
+    { href: "/collections", label: t("collections") },
+    { href: "/studio/wall", label: t("studio") },
+    { href: "/about", label: t("about") },
   ];
 
   return (
-    <header className="sticky top-0 z-40 border-b border-transparent bg-ground/90 backdrop-blur-sm">
-      <div className="mx-auto flex max-w-[1240px] flex-wrap items-center justify-between gap-6 px-6 py-4">
-        <Link
-          href="/"
-          className={`whitespace-nowrap text-xl font-semibold tracking-tight focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent ${
-            isArabic ? "font-arabic" : "font-display"
-          }`}
-        >
-          <b className={`font-bold text-accent ${isArabic ? "not-italic" : "italic"}`}>
-            {t("brandMark")}
-          </b>
-          <span>{t("brandRest")}</span>
-        </Link>
+    <>
+      {mode === "preview" ? <PreviewBar /> : null}
+      <header className="sticky top-0 z-40 border-b border-line bg-ground">
+        <div className="shell flex min-h-16 items-center justify-between gap-6">
+          <Link
+            href="/"
+            aria-label={t("home")}
+            className={cn(
+              "whitespace-nowrap text-[1.375rem] leading-none",
+              isArabic ? "font-arabic font-bold" : "font-display font-semibold italic",
+            )}
+          >
+            <span className="text-accent">{t("brandMark")}</span>
+            <span>{t("brandRest")}</span>
+          </Link>
 
-        <MobileNav menuLabel={t("menuLabel")}>
-          <nav aria-label={t("primary")}>
-            <ul className="flex flex-col gap-0 text-[0.92rem] text-ink-2 md:flex-row md:gap-6">
-              {links.map((link) => (
-                <li key={link.href} className="border-b border-line md:border-none">
-                  <a
-                    href={link.href}
-                    className="block py-3 hover:text-ink focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent md:py-2"
-                  >
-                    {link.label}
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </nav>
-          <div className="flex flex-col items-stretch gap-3 pt-3 md:flex-row md:items-center md:pt-0">
-            <LanguageSwitch />
+          <HeaderNav items={items} label={t("primary")} className="hidden lg:block" />
+
+          <div className="flex items-center gap-3 sm:gap-5">
+            {/* useSearchParams needs a Suspense boundary to keep the rest of the header static. */}
+            <Suspense fallback={null}>
+              <LanguageSwitch className="hidden lg:inline-flex" />
+            </Suspense>
+            <CartLink />
+            <Suspense fallback={null}>
+              <MobileMenu
+                items={[...items, { href: "/help", label: t("help") }]}
+                labels={{ menu: t("menuLabel"), close: t("closeMenu"), primary: t("primary") }}
+              />
+            </Suspense>
           </div>
-        </MobileNav>
-      </div>
-    </header>
+        </div>
+      </header>
+    </>
   );
 }

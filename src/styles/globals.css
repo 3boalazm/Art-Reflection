@@ -1,16 +1,18 @@
 @import "tailwindcss";
 
 /*
- * Design tokens (DESIGN.md, D22 — confirmed from the approved prototype,
- * ahead of a formal F-05 run). Components consume these Tailwind utilities
- * (bg-ground, text-ink-2, rounded-l, font-display, ...), never raw hex or
+ * Design tokens (DESIGN.md). Components consume these Tailwind utilities
+ * (bg-ground, text-ink-2, rounded-md, font-display, ...), never raw hex or
  * off-scale sizes. The default --spacing multiplier (0.25rem = 4px) already
  * matches DESIGN.md's space scale at every key it uses, so it is left as-is.
+ * `src/lib/design-tokens/design-tokens.sync.test.ts` fails CI when this file
+ * and DESIGN.md drift apart.
  */
 @theme {
   --color-ground: #f4f2ee;
   --color-surface: #ffffff;
   --color-surface-sunken: #ece8e1;
+  --color-tile: #efeeea;
   --color-ink: #17140f;
   --color-ink-2: #5b5650;
   --color-ink-3: #8c877f;
@@ -24,11 +26,27 @@
   --color-on-dark: #f6f1e8;
   --color-on-dark-muted: #b9afa0;
 
+  --color-success: #1e6b3a;
+  --color-success-bg: #eaf4ec;
+  --color-success-line: #b9d9c2;
+  --color-warning: #7a4d00;
+  --color-warning-bg: #fbf3e0;
+  --color-warning-line: #ebd39a;
+  --color-error: #a3261e;
+  --color-error-bg: #fbeae8;
+  --color-error-line: #efc0bb;
+
   --radius-sm: 4px;
   --radius-md: 8px;
   --radius-lg: 20px;
 
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+
+  --duration-press: 120ms;
+  --duration-hover: 180ms;
+  --duration-panel: 280ms;
+  --duration-enter: 700ms;
 
   --font-display: var(--font-fraunces), ui-serif, serif;
   --font-latin: var(--font-plex-sans), ui-sans-serif, sans-serif;
@@ -37,30 +55,176 @@
   --shadow-card: 0 24px 40px -28px rgba(0, 0, 0, 0.35);
   --shadow-frame: 0 30px 60px -24px rgba(0, 0, 0, 0.6);
   --shadow-tile: 0 10px 20px -12px rgba(0, 0, 0, 0.35);
+  --shadow-hung: 0 1px 2px rgba(0, 0, 0, 0.14), 0 16px 24px -14px rgba(0, 0, 0, 0.42);
+  --shadow-overlay: 0 24px 64px -16px rgba(0, 0, 0, 0.28);
 
-  /*
-   * Three small animations, each used once: the hero headline's
-   * word-by-word reveal (the page's one orchestrated entrance), the hero
-   * frames rising in alongside it, and the continuous marquee. Everything
-   * else is a plain Tailwind transition. See DESIGN.md "Space, radius,
-   * motion".
-   */
-  --animate-word-in: word-in 760ms var(--ease-out) forwards;
-  --animate-rise: rise 820ms var(--ease-out) forwards;
   --animate-marquee: scroll-x 32s linear infinite;
+  --animate-spin-slow: spin 900ms linear infinite;
 }
 
-@keyframes word-in {
+/* ---------- Layout ---------- */
+
+/* One page gutter and one measure, so every section shares its edges. */
+@utility shell {
+  width: 100%;
+  max-width: 1360px;
+  margin-inline: auto;
+  padding-inline: clamp(1.25rem, 4vw, 3.5rem);
+}
+
+/* ---------- Type roles (DESIGN.md "Type") ----------
+ * Latin display is Fraunces italic; Arabic never gets an italic serif, so
+ * each role swaps family, weight, tracking and leading under :lang(ar)
+ * here once instead of in every component.
+ */
+@utility display-xl {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-weight: 500;
+  font-size: clamp(2.85rem, 8.2vw, 7.75rem);
+  line-height: 0.96;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+  &:lang(ar) {
+    font-family: var(--font-arabic);
+    font-style: normal;
+    font-weight: 700;
+    font-size: clamp(2.4rem, 6.4vw, 5.6rem);
+    line-height: 1.22;
+    letter-spacing: 0;
+  }
+}
+
+@utility display-lg {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-weight: 500;
+  font-size: clamp(2.1rem, 4.6vw, 4.25rem);
+  line-height: 1.02;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+  &:lang(ar) {
+    font-family: var(--font-arabic);
+    font-style: normal;
+    font-weight: 700;
+    font-size: clamp(1.9rem, 3.9vw, 3.4rem);
+    line-height: 1.28;
+    letter-spacing: 0;
+  }
+}
+
+@utility display-md {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-weight: 500;
+  font-size: clamp(1.6rem, 2.6vw, 2.4rem);
+  line-height: 1.1;
+  letter-spacing: -0.012em;
+  text-wrap: balance;
+  &:lang(ar) {
+    font-family: var(--font-arabic);
+    font-style: normal;
+    font-weight: 700;
+    font-size: clamp(1.45rem, 2.3vw, 2.05rem);
+    line-height: 1.35;
+    letter-spacing: 0;
+  }
+}
+
+@utility display-sm {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-weight: 500;
+  font-size: 1.35rem;
+  line-height: 1.2;
+  &:lang(ar) {
+    font-family: var(--font-arabic);
+    font-style: normal;
+    font-weight: 700;
+    font-size: 1.2rem;
+    line-height: 1.45;
+    letter-spacing: 0;
+  }
+}
+
+/* Museum-label text: the small caption set beside a hung work. */
+@utility label-text {
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: var(--color-ink-2);
+  &:lang(ar) {
+    font-size: 0.875rem;
+    line-height: 1.7;
+  }
+}
+
+@utility lede {
+  font-size: clamp(1.05rem, 1.35vw, 1.25rem);
+  line-height: 1.55;
+  color: var(--color-ink-2);
+  text-wrap: pretty;
+  &:lang(ar) {
+    line-height: 1.85;
+  }
+}
+
+/* ---------- Motion (DESIGN.md "Motion language") ----------
+ * One language, three verbs:
+ *   hang    - a framed work settles onto the wall (page entrance, once);
+ *   rise    - text and controls arrive after it (page entrance, once);
+ *   reveal  - content below the fold eases in as it scrolls into view.
+ * All three move only transform and opacity. `reveal` is a CSS
+ * scroll-driven animation behind @supports, so without support (or with
+ * reduced motion) content is simply there - nothing waits on JavaScript.
+ */
+@keyframes hang {
+  from {
+    opacity: 0;
+    transform: translateY(-14px) scale(0.985);
+  }
   to {
     opacity: 1;
-    transform: translateY(0);
+    transform: none;
   }
 }
 
 @keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
   to {
     opacity: 1;
-    transform: translateY(0);
+    transform: none;
+  }
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes reveal {
+  from {
+    opacity: 0;
+    transform: translateY(28px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes drift {
+  from {
+    transform: translateY(var(--drift, 24px));
+  }
+  to {
+    transform: translateY(calc(var(--drift, 24px) * -1));
   }
 }
 
@@ -73,22 +237,111 @@
   }
 }
 
+@keyframes sheet-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes tick {
+  from {
+    opacity: 0.35;
+    transform: translateY(0.18em);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@utility motion-hang {
+  animation: hang var(--duration-enter) var(--ease-out) both;
+  animation-delay: calc(var(--i, 0) * 90ms + 80ms);
+}
+
+@utility motion-rise {
+  animation: rise var(--duration-enter) var(--ease-out) both;
+  animation-delay: calc(var(--i, 0) * 70ms);
+}
+
+@utility motion-fade {
+  animation: fade var(--duration-panel) var(--ease-out) both;
+}
+
+@utility motion-sheet {
+  animation: sheet-in var(--duration-panel) var(--ease-out) both;
+}
+
+/* A value that just changed (a price, a size): a short tick, not a flash. */
+@utility motion-tick {
+  animation: tick var(--duration-hover) var(--ease-out) both;
+}
+
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .motion-reveal {
+      animation: reveal linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 42%;
+    }
+
+    /* A slow counter-scroll for a hung work: depth, never a hijack. */
+    .motion-drift {
+      animation: drift linear both;
+      animation-timeline: view();
+      animation-range: cover 0% cover 100%;
+    }
+  }
+}
+
 html {
   scroll-behavior: smooth;
+  color-scheme: only light;
 }
 
 body {
   background: var(--color-ground);
   color: var(--color-ink);
   overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
 }
 
 html[dir="rtl"] body {
   line-height: 1.75;
 }
 
+/* Arabic never takes tracking, uppercase or italics (CLAUDE.md). */
+:lang(ar) {
+  letter-spacing: 0;
+}
+
+::selection {
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 3px;
+}
+
+dialog::backdrop {
+  background: color-mix(in oklab, var(--color-dark) 46%, transparent);
+}
+
 @media (prefers-reduced-motion: reduce) {
-  * {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }

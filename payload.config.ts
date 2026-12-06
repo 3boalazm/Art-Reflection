@@ -6,8 +6,22 @@ import { lexicalEditor } from "@payloadcms/richtext-lexical";
 import { buildConfig } from "payload";
 import sharp from "sharp";
 
+import { ArtCollections } from "./src/collections/ArtCollections";
+import { Artworks } from "./src/collections/Artworks";
 import { AuditLogs } from "./src/collections/AuditLogs";
+import { Carts } from "./src/collections/Carts";
+import { FrameProfiles } from "./src/collections/FrameProfiles";
+import { MountOptions } from "./src/collections/MountOptions";
+import { OrderEvents } from "./src/collections/OrderEvents";
+import { Orders } from "./src/collections/Orders";
+import { PriceRules } from "./src/collections/PriceRules";
+import { PricingTiers } from "./src/collections/PricingTiers";
+import { PrintSizes } from "./src/collections/PrintSizes";
+import { ShippingZones } from "./src/collections/ShippingZones";
 import { Staff } from "./src/collections/Staff";
+import { Tags } from "./src/collections/Tags";
+import { WallBundleRules } from "./src/collections/WallBundleRules";
+import { StoreSettings } from "./src/globals/StoreSettings";
 import { serverEnv } from "./src/lib/env";
 import { jobsConfig } from "./src/lib/jobs/service";
 
@@ -50,8 +64,27 @@ export default buildConfig({
   }),
   editor: lexicalEditor(),
   sharp,
-  collections: [Staff, AuditLogs],
-  globals: [],
+  collections: [
+    Staff,
+    AuditLogs,
+    // Catalog (06 §3)
+    Tags,
+    Artworks,
+    ArtCollections,
+    // Pricing and delivery reference data (06 §4)
+    PrintSizes,
+    FrameProfiles,
+    MountOptions,
+    PricingTiers,
+    PriceRules,
+    WallBundleRules,
+    ShippingZones,
+    // Commerce (06 §6, §7): written only by the cart and order adapters
+    Carts,
+    Orders,
+    OrderEvents,
+  ],
+  globals: [StoreSettings],
   // F-07: enables Payload's jobs queue (`payload-jobs` collection) and the
   // transactional outbox it implements — see `src/lib/jobs/service.ts` for
   // why `queue-self-check` is the only task registered so far.
