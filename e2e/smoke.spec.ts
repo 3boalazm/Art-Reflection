@@ -48,25 +48,29 @@ test("the artwork images load and the framed works keep their proportions", asyn
 });
 
 for (const locale of ["en", "ar"]) {
-  test(`${locale} homepage: the hero frames never sit on top of the headline`, async ({ page }) => {
+  test(`${locale} homepage: the hero wall never sits on the headline, intro or buttons`, async ({ page }) => {
     for (const width of [1024, 1280, 1440, 1920]) {
       await page.setViewportSize({ width, height: 900 });
       await page.goto(`/${locale}`);
-      const headline = await page.locator("main h1").boundingBox();
-      expect(headline).not.toBeNull();
-      const frames = page.locator("main section").first().locator('a[href*="/art/"]');
+      const hero = page.locator("main section").first();
+      const words = [hero.locator("h1"), hero.locator(".lede"), hero.locator(`a[href$="/shop"]`), hero.locator(`a[href$="/studio/wall"]`)];
+      const frames = hero.locator('a[href*="/art/"]');
       const count = await frames.count();
       expect(count).toBeGreaterThan(0);
-      for (let index = 0; index < count; index += 1) {
-        const box = await frames.nth(index).boundingBox();
-        const overlaps =
-          box !== null &&
-          headline !== null &&
-          box.x < headline.x + headline.width &&
-          box.x + box.width > headline.x &&
-          box.y < headline.y + headline.height &&
-          box.y + box.height > headline.y;
-        expect(overlaps, `${locale} frame ${index} overlaps the headline at ${width}px`).toBe(false);
+      for (const word of words) {
+        const text = await word.boundingBox();
+        expect(text).not.toBeNull();
+        for (let index = 0; index < count; index += 1) {
+          const box = await frames.nth(index).boundingBox();
+          const overlaps =
+            box !== null &&
+            text !== null &&
+            box.x < text.x + text.width &&
+            box.x + box.width > text.x &&
+            box.y < text.y + text.height &&
+            box.y + box.height > text.y;
+          expect(overlaps, `${locale} frame ${index} overlaps hero text at ${width}px`).toBe(false);
+        }
       }
     }
   });

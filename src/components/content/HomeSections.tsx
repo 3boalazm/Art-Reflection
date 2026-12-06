@@ -33,10 +33,11 @@ export async function HomeHero({ catalog }: { catalog: Catalog }) {
 
   return (
     <section className="shell pt-10 md:pt-16 lg:pt-20">
-      <h1 className="display-xl motion-rise max-w-[13ch]">{t("title")}</h1>
-      <div className="mt-10 grid gap-y-12 lg:mt-12 lg:grid-cols-12 lg:items-end lg:gap-x-10">
-        <div className="lg:col-span-4 lg:pb-10">
-          <p className="lede motion-rise max-w-[36ch]" style={{ "--i": 1 } as CSSProperties}>
+      <div className="grid gap-y-12 lg:grid-cols-12 lg:items-center lg:gap-x-10">
+        {/* The words get their own column, so the wall can hang large beside them and never over them. */}
+        <div className="lg:col-span-4">
+          <h1 className="display-xl lg:display-lg motion-rise">{t("title")}</h1>
+          <p className="lede motion-rise mt-8 max-w-[36ch]" style={{ "--i": 1 } as CSSProperties}>
             {t("lede")}
           </p>
           <div className="motion-rise mt-8 flex flex-wrap items-center gap-x-7 gap-y-3" style={{ "--i": 2 } as CSSProperties}>
@@ -51,7 +52,7 @@ export async function HomeHero({ catalog }: { catalog: Catalog }) {
         </div>
         {wall ? (
           <figure className="m-0 lg:col-span-8">
-            <ComposedWallView wall={wall} viewportShare={{ base: 92, lg: 58 }} priority entrance />
+            <ComposedWallView wall={wall} viewportShare={{ base: 92, lg: 62 }} priority entrance />
             <figcaption className="label-text motion-rise mt-5 text-end" style={{ "--i": 6 } as CSSProperties}>
               {t("heroCaption", { width: formatLength(wall.widthMm, locale) })}
             </figcaption>
