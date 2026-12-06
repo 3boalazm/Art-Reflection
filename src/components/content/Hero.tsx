@@ -54,7 +54,7 @@ export async function Hero() {
             {words.map((word, index) => (
               <span key={index}>
                 <span
-                  className={`inline-block translate-y-2 opacity-0 [animation:var(--animate-word-in)] ${
+                  className={`inline-block translate-y-2 opacity-0 [animation:var(--animate-word-in)] motion-reduce:animate-none motion-reduce:translate-y-0 motion-reduce:opacity-100 ${
                     word.emphasized ? "text-accent" : ""
                   }`}
                   style={{ animationDelay: `${index * 70}ms` }}
@@ -69,14 +69,14 @@ export async function Hero() {
             <p className="mb-8 max-w-[40ch] text-[1.12rem] text-on-dark-muted">{t("body")}</p>
             <div className="flex flex-wrap gap-4">
               <a
-                href="#studio"
-                className="inline-flex min-h-12 items-center justify-center gap-2 rounded-md bg-on-dark px-6 text-[0.92rem] font-semibold text-dark transition-colors hover:bg-on-dark/90 focus-visible:outline-2 focus-visible:outline-accent"
+                href="#shop"
+                className="inline-flex min-h-12 items-center justify-center gap-2 rounded-md bg-on-dark px-6 text-[0.92rem] font-semibold text-dark transition-colors hover:bg-on-dark/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
               >
                 {t("cta1")}
               </a>
               <a
-                href="#shop"
-                className="inline-flex min-h-12 items-center justify-center gap-2 rounded-md border border-on-dark/30 px-6 text-[0.92rem] font-semibold text-on-dark transition-colors hover:bg-on-dark/12 focus-visible:outline-2 focus-visible:outline-accent"
+                href="#studio"
+                className="inline-flex min-h-12 items-center justify-center gap-2 rounded-md border border-on-dark/30 px-6 text-[0.92rem] font-semibold text-on-dark transition-colors hover:bg-on-dark/12 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
               >
                 {t("cta2")}
               </a>
@@ -88,7 +88,7 @@ export async function Hero() {
           {framedWorks.map((work, index) => (
             <div
               key={work.id}
-              className="rounded-md bg-surface-sunken p-2.5 opacity-0 shadow-frame [animation:var(--animate-rise)]"
+              className="rounded-md bg-surface-sunken p-2.5 opacity-0 shadow-frame [animation:var(--animate-rise)] motion-reduce:animate-none motion-reduce:translate-y-0 motion-reduce:opacity-100"
               style={{ animationDelay: `${80 + index * 120}ms` }}
             >
               <div className="relative aspect-[4/5] bg-white p-2">
@@ -105,7 +105,7 @@ export async function Hero() {
           ))}
         </div>
 
-        <p className="mt-16 mb-3 text-[0.8rem] font-bold tracking-wide text-accent uppercase">
+        <p className="mt-16 mb-3 text-[0.8rem] font-bold tracking-wide text-on-dark uppercase">
           {t("galleryKicker")}
         </p>
         <div className="grid grid-cols-3 gap-4 sm:grid-cols-4 md:grid-cols-6">

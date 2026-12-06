@@ -5,7 +5,7 @@ import { NextIntlClientProvider } from "next-intl";
 import { getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 
-import { FacetTile } from "@/components/content/FacetTile";
+import { InspirationTile } from "@/components/content/InspirationTile";
 import { LanguageSwitch } from "@/components/layout/LanguageSwitch";
 import { contrastRatio } from "@/lib/design-tokens/contrast";
 import { parseColorTokens } from "@/lib/design-tokens/parse-design-md";
@@ -99,7 +99,7 @@ export default async function DevKitPage() {
                 <p className="m-0 truncate text-[0.75rem] font-semibold">
                   <Raw>{name}</Raw>
                 </p>
-                <p className="m-0 text-[0.7rem] text-ink-3 tabular-nums">
+                <p className="m-0 text-[0.7rem] text-ink-2 tabular-nums">
                   <Raw>{value.toUpperCase()}</Raw>
                 </p>
               </div>
@@ -153,15 +153,15 @@ export default async function DevKitPage() {
         <p className="m-0 mb-6 max-w-[68ch] text-sm text-ink-2">{t("typeCaption")}</p>
         <div className="flex flex-col gap-6">
           <div>
-            <p className="m-0 mb-1 text-xs text-ink-3">{t("typeFamilyDisplay")}</p>
+            <p className="m-0 mb-1 text-xs text-ink-2">{t("typeFamilyDisplay")}</p>
             <p className="m-0 font-display text-3xl italic">{t("sampleText")}</p>
           </div>
           <div>
-            <p className="m-0 mb-1 text-xs text-ink-3">{t("typeFamilyLatin")}</p>
+            <p className="m-0 mb-1 text-xs text-ink-2">{t("typeFamilyLatin")}</p>
             <p className="m-0 font-latin text-xl">{t("sampleText")}</p>
           </div>
           <div dir="rtl" lang="ar">
-            <p className="m-0 mb-1 text-xs text-ink-3">{t("typeFamilyArabic")}</p>
+            <p className="m-0 mb-1 text-xs text-ink-2">{t("typeFamilyArabic")}</p>
             <p className="m-0 font-arabic text-xl">{ar.devKit.sampleText}</p>
           </div>
         </div>
@@ -173,7 +173,7 @@ export default async function DevKitPage() {
           {spaceScale.map((value) => (
             <div key={value} className="flex flex-col items-center gap-1">
               <div className="bg-accent" style={{ width: value, height: value }} />
-              <span className="text-[0.7rem] text-ink-3 tabular-nums">
+              <span className="text-[0.7rem] text-ink-2 tabular-nums">
                 <Raw>{`${value}px`}</Raw>
               </span>
             </div>
@@ -187,7 +187,7 @@ export default async function DevKitPage() {
           {radiusScale.map(([name, className]) => (
             <div key={name} className="flex flex-col items-center gap-2">
               <div className={`h-16 w-16 border border-line-strong bg-surface-sunken ${className}`} />
-              <span className="text-[0.7rem] text-ink-3">
+              <span className="text-[0.7rem] text-ink-2">
                 <Raw>{`--radius-${name}`}</Raw>
               </span>
             </div>
@@ -201,7 +201,7 @@ export default async function DevKitPage() {
           {shadowScale.map(([name, className]) => (
             <div key={name} className="flex flex-col items-center gap-3 p-4">
               <div className={`h-16 w-16 rounded-md bg-surface ${className}`} />
-              <span className="text-[0.7rem] text-ink-3">
+              <span className="text-[0.7rem] text-ink-2">
                 <Raw>{`--shadow-${name}`}</Raw>
               </span>
             </div>
@@ -215,18 +215,18 @@ export default async function DevKitPage() {
         <div className="grid gap-8 md:grid-cols-2">
           <NextIntlClientProvider locale="en" messages={en}>
             <div dir="ltr" lang="en" className="rounded-lg border border-line p-6">
-              <p className="m-0 mb-4 text-xs font-semibold text-ink-3 uppercase">{t("panelEn")}</p>
+              <p className="m-0 mb-4 text-xs font-semibold text-ink-2 uppercase">{t("panelEn")}</p>
               <div className="mb-6 w-48">
-                <FacetTile image="calm.webp" label={en.shop.facetCalm} alt={en.shop.facetCalmAlt} />
+                <InspirationTile image="calm.webp" label={en.shop.facetCalm} alt={en.shop.facetCalmAlt} />
               </div>
               <LanguageSwitch />
             </div>
           </NextIntlClientProvider>
           <NextIntlClientProvider locale="ar" messages={ar}>
             <div dir="rtl" lang="ar" className="rounded-lg border border-line p-6">
-              <p className="m-0 mb-4 text-xs font-semibold text-ink-3 uppercase">{t("panelAr")}</p>
+              <p className="m-0 mb-4 text-xs font-semibold text-ink-2 uppercase">{t("panelAr")}</p>
               <div className="mb-6 w-48">
-                <FacetTile image="calm.webp" label={ar.shop.facetCalm} alt={ar.shop.facetCalmAlt} />
+                <InspirationTile image="calm.webp" label={ar.shop.facetCalm} alt={ar.shop.facetCalmAlt} />
               </div>
               <LanguageSwitch />
             </div>

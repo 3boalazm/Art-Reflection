@@ -1,7 +1,7 @@
 {
   "metadata": {
-    "homeTitle": "ART Reflection · Framed wall art for Egyptian homes",
-    "homeDescription": "Discover framed art, preview it on your wall at real scale, and receive it ready to hang — made for homes in Egypt."
+    "homeTitle": "ART Reflection · Framed art, coming to Egyptian homes",
+    "homeDescription": "A concept preview of ART Reflection, a future framed-art collection for Egyptian homes. Artwork shown is illustrative and not available to buy."
   },
   "common": {
     "appName": "ART Reflection",
@@ -9,61 +9,50 @@
     "loading": "Loading…",
     "notFound": "Page not found.",
     "errorTitle": "Something went wrong",
-    "errorRetry": "Try again"
+    "errorRetry": "Try again",
+    "pauseMotion": "Pause motion",
+    "resumeMotion": "Resume motion"
   },
   "nav": {
     "brandMark": "Art",
     "brandRest": " Reflection",
-    "shop": "Shop art",
-    "studio": "Wall Studio",
-    "rooms": "Room ideas",
+    "shop": "Artwork preview",
+    "studio": "Studio in development",
+    "rooms": "Room inspiration",
     "about": "About",
-    "cart": "Cart (0)",
     "menuLabel": "Menu",
     "langEn": "EN",
     "langAr": "AR",
     "language": "Language",
-    "primary": "Primary"
+    "primary": "Primary navigation"
   },
   "hero": {
-    "eyebrow": "Framed art, made for Egyptian homes",
+    "eyebrow": "A concept preview for Egyptian homes",
     "ghost": "Reflection",
-    "titleStart": "See it on your wall",
-    "titleEm": "before",
-    "titleEnd": "it's on your wall.",
-    "body": "Pick a piece, choose its frame and size, and arrange a whole wall at real scale — delivered framed and ready to hang.",
-    "cta1": "Start a wall",
-    "cta2": "Browse the collection",
-    "galleryKicker": "The whole collection"
+    "titleStart": "Art for",
+    "titleEm": "Egyptian",
+    "titleEnd": "homes.",
+    "body": "Explore sample artworks and room inspiration. Our real catalog, Wall Studio, and checkout are still in development; these samples are not available to buy.",
+    "cta1": "Explore sample art",
+    "cta2": "Wall Studio · in development",
+    "galleryKicker": "Sample artwork, not for sale"
   },
   "studio": {
-    "kicker": "The Wall Studio",
-    "title": "Compose the whole wall, not just one piece",
-    "lede": "Drag pieces onto a scaled wall, try layout templates, and see the real framed size before you pay for anything.",
-    "stat1Value": "4",
-    "stat1Label": "Frame finishes",
-    "stat2Value": "3",
-    "stat2Label": "Real sizes, to scale",
-    "stat3Value": "10",
-    "stat3Label": "Ready wall layouts",
-    "stat4Value": "2",
-    "stat4Label": "Languages, fully mirrored",
-    "step1Title": "Choose your pieces",
-    "step1Body": "Browse by mood, room or colour, and add the art you love to your wall.",
-    "step2Title": "Pick frame and size",
-    "step2Body": "Four frame finishes and real sizes, shown to scale against your wall.",
-    "step3Title": "Arrive ready to hang",
-    "step3Body": "One hanging map with every nail position, mailed with your order."
+    "kicker": "In development",
+    "title": "The Wall Studio is coming",
+    "lede": "We’re exploring a better way to preview framed artwork on your wall. The interactive studio isn’t available yet.",
+    "step1Title": "Measure your wall",
+    "step1Body": "Planned: set wall dimensions and use a room as your starting point.",
+    "step2Title": "Arrange artwork",
+    "step2Body": "Planned: combine artwork and choose layouts with keyboard and touch alternatives.",
+    "step3Title": "Preview frames and sizes",
+    "step3Body": "Planned: compare true dimensions and frame finishes. Ordering will only be available after the catalog and checkout launch."
   },
-  "statement": "This isn't decoration. It's the room, finished.",
+  "statement": "A room, made more yours.",
   "shop": {
-    "kicker": "Curated this season",
-    "title": "From the collection",
-    "note": "Artwork, names and prices above are placeholders, not real listings.",
-    "fromWord": "From",
-    "egp": "EGP",
-    "placeholderTag": "Placeholder",
-    "newTag": "New",
+    "kicker": "Concept collection",
+    "title": "Sample artwork",
+    "note": "All artwork and artist names shown are illustrative samples, not real listings.",
     "facetCalm": "Calm",
     "facetWarm": "Warm",
     "facetBold": "Bold",
@@ -76,24 +65,27 @@
     "facetMinimalAlt": "A minimalist white room",
     "facetLivingAlt": "A styled living room",
     "facetBedroomAlt": "A cosy bedroom",
-    "count": "{count, plural, one {1 artwork} other {{countText} artworks}}"
+    "count": "{count, plural, one {1 artwork} other {{countText} artworks}}",
+    "sampleTag": "Sample",
+    "previewNotice": "Preview only — these artworks are not real listings and are not available to buy.",
+    "inspirationNotice": "Mood and room imagery is for inspiration only; these are not working filters."
   },
   "rooms": {
-    "kicker": "See it before you buy it",
-    "title": "A wall, not just a print",
+    "kicker": "Room inspiration",
+    "title": "Ideas for your space",
     "tileA": "Living room gallery walls",
-    "tileB": "Entryway statements"
+    "tileB": "Entryway statements",
+    "inspirationNote": "Room scenes are visual inspiration only; no room preview or filter is available yet."
   },
   "pdp": {
     "leadTime": "{max, plural, one {Made to order · ships in 1 business day} other {Made to order · ships in {range} business days}}"
   },
   "footer": {
     "brandFull": "Art Reflection",
-    "galleryKicker": "Every piece, in one place",
-    "tagline": "Framed wall art, composed and delivered ready to hang.",
-    "shop": "Shop",
-    "studio": "Wall Studio",
-    "contact": "Contact"
+    "galleryKicker": "Sample artwork gallery",
+    "tagline": "An early look at a future framed-art collection for Egyptian homes.",
+    "shop": "Artwork preview",
+    "studio": "Studio in development"
   },
   "devKit": {
     "title": "Design kit",

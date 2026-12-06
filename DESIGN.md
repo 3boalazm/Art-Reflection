@@ -13,18 +13,18 @@ These are the only source of visual values. Components consume the role names be
 | `--color-ground` | Page background | `#F4F2EE` | — |
 | `--color-surface` | Raised panels, cards | `#FFFFFF` | — |
 | `--color-surface-sunken` | Trays, input fills | `#ECE8E1` | — |
-| `--color-ink` | Primary text | `#17140F` | ≈ 17.9 : 1 on ground |
-| `--color-ink-2` | Secondary text | `#5B5650` | ≈ 7.1 : 1 on ground |
-| `--color-ink-3` | Captions, meta | `#8C877F` | ≈ 3.9 : 1 on ground (large text / UI only, not body) |
+| `--color-ink` | Primary text | `#17140F` | ≈ 16.4 : 1 on ground; ≈ 18.4 : 1 on surface |
+| `--color-ink-2` | Secondary text | `#5B5650` | ≈ 6.5 : 1 on ground |
+| `--color-ink-3` | Captions, meta | `#8C877F` | ≈ 3.2 : 1 on ground (large text / UI only, not small text) |
 | `--color-line` | Hairlines | ink at 10% | `color-mix(in oklab, var(--color-ink) 10%, transparent)` |
 | `--color-line-strong` | Control borders | ink at 22% | `color-mix(in oklab, var(--color-ink) 22%, transparent)` |
-| `--color-accent` | Primary action, selection, one bold accent | `#B23324` | ≈ 5.9 : 1 on ground; on-accent text ≈ 7.3 : 1 |
+| `--color-accent` | Primary action, selection, one bold accent | `#B23324` | ≈ 5.5 : 1 on ground; ≈ 3.1 : 1 on dark (large text only) |
 | `--color-accent-strong` | Hover/pressed accent | `#8E2419` | |
-| `--color-on-accent` | Text/icons on accent | `#FFF3EF` | |
+| `--color-on-accent` | Text/icons on accent | `#FFF3EF` | ≈ 5.7 : 1 on accent |
 | `--color-dark` | Dark sections (hero, rooms, footer) | `#120F0C` | |
 | `--color-dark-surface` | Raised panels on dark (marquee) | `#221D17` | |
-| `--color-on-dark` | Text on dark | `#F6F1E8` | ≈ 15.8 : 1 on dark |
-| `--color-on-dark-muted` | Secondary text on dark | `#B9AFA0` | ≈ 8.0 : 1 on dark |
+| `--color-on-dark` | Text on dark | `#F6F1E8` | ≈ 17.0 : 1 on dark; ≈ 14.9 : 1 on dark-surface |
+| `--color-on-dark-muted` | Secondary text on dark | `#B9AFA0` | ≈ 8.8 : 1 on dark; ≈ 7.7 : 1 on dark-surface |
 
 `--color-dark`, `--color-dark-surface`, `--color-on-dark`, `--color-on-dark-muted` are new roles this prototype needs that `05-ui-components.md`'s base table didn't have: a dark section *variant* (hero, rooms, footer), not a site-wide dark mode (05 §2 still correctly says dark mode itself isn't in P1). `--color-tile` and `--color-editorial` from 05's table aren't wired yet — nothing built so far needs them (they're for `FramedArtwork` renders and editorial story blocks, both later stories).
 
@@ -54,9 +54,9 @@ Loaded through `next/font/google` (`src/app/(frontend)/[locale]/layout.tsx`), su
 | Space | 4 · 8 · 12 · 16 · 24 · 32 · 40 · 48 · 64 · 96 · 128 px (`--space-1` … `--space-32`) |
 | Radius | `--radius-sm` 4px (chips, small controls) · `--radius-md` 8px (buttons, cards, tiles) · `--radius-lg` 20px (panels, section cards) — named to match Tailwind's own `rounded-*` scale, since the `s`/`e`/`l` letters it reserves for sides collide with shorter names |
 | Elevation | Hairlines (`--color-line`/`--color-line-strong`) separate surfaces before shadows do. Three shadow tokens, each for a specific physical thing, not a generic 1–5 scale: `--shadow-card` `0 24px 40px -28px rgba(0, 0, 0, 0.35)` (catalog/artwork cards on hover) · `--shadow-tile` `0 10px 20px -12px rgba(0, 0, 0, 0.35)` (facet tiles) · `--shadow-frame` `0 30px 60px -24px rgba(0, 0, 0, 0.6)` (framed art lifted off a dark ground, e.g. the hero). `05-ui-components.md` §2 additionally proposes a `--shadow-overlay` for drawers/sheets/popovers/dialogs — none of those exist yet, so it stays proposed, not confirmed, until one is built |
-| Motion | `--ease-out: cubic-bezier(0.16, 1, 0.3, 1)`. Durations: 100–160ms press/hover, 220–320ms panels. Every duration drops to near-zero under `prefers-reduced-motion: reduce` |
+| Motion | `--ease-out: cubic-bezier(0.16, 1, 0.3, 1)`. Durations: 100–160ms press/hover, 220–320ms panels. Transitions drop to near-zero under `prefers-reduced-motion: reduce`; entrance animations resolve immediately and the marquee is disabled |
 
-**One orchestrated entrance per page, not fade-up on every section** (this project's own design rules, `CLAUDE.md`). The Home page's one moment is the hero headline's word-by-word reveal (pure CSS, server-rendered, no JS). A continuous, low-cost marquee is not a "reveal" and stays. Scroll-triggered fade-ups on every section (as the raw prototype had) were deliberately dropped when porting — see the PR for this change.
+**One orchestrated entrance per page, not fade-up on every section** (this project's own design rules, `CLAUDE.md`). The Home page's one moment is the hero headline's word-by-word reveal (pure CSS, server-rendered, no JS). A continuous, low-cost marquee is not a "reveal"; it stays for users who allow motion, has a Pause/Resume control, and is removed under `prefers-reduced-motion`. Scroll-triggered fade-ups on every section (as the raw prototype had) were deliberately dropped when porting — see the PR for this change.
 
 ## Where it's wired
 

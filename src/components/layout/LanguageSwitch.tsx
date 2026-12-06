@@ -25,8 +25,8 @@ export function LanguageSwitch() {
       <Link
         href={href}
         locale="en"
-        aria-current={locale === "en" ? "true" : undefined}
-        className={`flex min-w-11 items-center justify-center px-4 text-sm font-semibold ${
+        aria-current={locale === "en" ? "page" : undefined}
+        className={`flex min-w-11 items-center justify-center px-4 text-sm font-semibold focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
           locale === "en" ? "bg-ink text-ground" : "text-ink-2 hover:text-ink"
         }`}
       >
@@ -35,8 +35,8 @@ export function LanguageSwitch() {
       <Link
         href={href}
         locale="ar"
-        aria-current={locale === "ar" ? "true" : undefined}
-        className={`flex min-w-11 items-center justify-center px-4 text-sm font-semibold ${
+        aria-current={locale === "ar" ? "page" : undefined}
+        className={`flex min-w-11 items-center justify-center px-4 text-sm font-semibold focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
           locale === "ar" ? "bg-ink text-ground" : "text-ink-2 hover:text-ink"
         }`}
       >
