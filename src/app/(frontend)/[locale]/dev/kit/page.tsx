@@ -5,8 +5,14 @@ import { NextIntlClientProvider } from "next-intl";
 import { getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 
-import { InspirationTile } from "@/components/content/InspirationTile";
 import { LanguageSwitch } from "@/components/layout/LanguageSwitch";
+import { FramedArtwork } from "@/components/physical/FramedArtwork";
+import { Button } from "@/components/ui/Button";
+import { TextField } from "@/components/ui/Field";
+import { Notice } from "@/components/ui/Notice";
+import { frameArtwork } from "@/lib/catalog/framing";
+import { seedArtworks } from "@/lib/catalog/seed-catalog";
+import { seedReferenceData } from "@/lib/pricing/seed-reference";
 import { contrastRatio } from "@/lib/design-tokens/contrast";
 import { parseColorTokens } from "@/lib/design-tokens/parse-design-md";
 import ar from "@/messages/ar.json";
@@ -38,6 +44,12 @@ export default async function DevKitPage() {
   }
 
   const t = await getTranslations("devKit");
+  const sample = seedArtworks[0];
+  const sampleFraming = sample ? frameArtwork(sample, sample.defaultConfig, seedReferenceData) : null;
+  const panels = [
+    { locale: "en", dir: "ltr", messages: en, label: t("panelEn") },
+    { locale: "ar", dir: "rtl", messages: ar, label: t("panelAr") },
+  ] as const;
 
   const designMd = readFileSync(path.join(process.cwd(), "DESIGN.md"), "utf-8");
   const colorTokens = parseColorTokens(designMd);
@@ -84,7 +96,7 @@ export default async function DevKitPage() {
   ];
 
   return (
-    <main className="mx-auto max-w-[1240px] px-6 py-16 text-ink">
+    <div className="mx-auto max-w-[1240px] px-6 py-16 text-ink">
       <h1 className="m-0 mb-2 text-[2rem] font-semibold">{t("title")}</h1>
       <p className="m-0 mb-12 max-w-[68ch] text-ink-2">{t("subtitle")}</p>
 
@@ -213,26 +225,57 @@ export default async function DevKitPage() {
         <h2 className="m-0 mb-1 text-lg font-semibold">{t("componentsHeading")}</h2>
         <p className="m-0 mb-6 max-w-[68ch] text-sm text-ink-2">{t("componentsCaption")}</p>
         <div className="grid gap-8 md:grid-cols-2">
-          <NextIntlClientProvider locale="en" messages={en}>
-            <div dir="ltr" lang="en" className="rounded-lg border border-line p-6">
-              <p className="m-0 mb-4 text-xs font-semibold text-ink-2 uppercase">{t("panelEn")}</p>
-              <div className="mb-6 w-48">
-                <InspirationTile image="calm.webp" label={en.shop.facetCalm} alt={en.shop.facetCalmAlt} />
+          {panels.map((panel) => (
+            <NextIntlClientProvider key={panel.locale} locale={panel.locale} messages={panel.messages}>
+              <div dir={panel.dir} lang={panel.locale} className="border border-line p-6">
+                <p className="m-0 mb-5 text-xs font-semibold text-ink-2">{panel.label}</p>
+                <p className="display-md mb-6">{panel.messages.devKit.sampleText}</p>
+                {sample && sampleFraming ? (
+                  <div className="mb-6 flex w-full justify-center bg-tile py-8">
+                    <div className="w-40">
+                      <FramedArtwork
+                        image={sample.image}
+                        alt={sample.alt[panel.locale]}
+                        resolved={sampleFraming.resolved}
+                        frameHex={sampleFraming.frameHex}
+                        mountHex={sampleFraming.mountHex}
+                        sizes="160px"
+                      />
+                    </div>
+                  </div>
+                ) : null}
+                <div className="mb-6 flex flex-wrap items-center gap-3">
+                  <Button>{panel.messages.devKit.sampleButtonPrimary}</Button>
+                  <Button variant="secondary">{panel.messages.devKit.sampleButtonSecondary}</Button>
+                  <Button variant="quiet">{panel.messages.devKit.sampleButtonQuiet}</Button>
+                  <Button loading>{panel.messages.devKit.sampleButtonPrimary}</Button>
+                  <Button disabled>{panel.messages.devKit.sampleButtonPrimary}</Button>
+                </div>
+                <Notice tone="success" title={panel.messages.devKit.sampleNoticeTitle} className="mb-6">
+                  {panel.messages.devKit.sampleNoticeBody}
+                </Notice>
+                <TextField
+                  id={`kit-phone-${panel.locale}`}
+                  label={panel.messages.devKit.sampleFieldLabel}
+                  hint={panel.messages.devKit.sampleFieldHint}
+                  type="tel"
+                  dir="ltr"
+                  className="mb-4"
+                />
+                <TextField
+                  id={`kit-phone-error-${panel.locale}`}
+                  label={panel.messages.devKit.sampleFieldLabel}
+                  error={panel.messages.devKit.sampleFieldError}
+                  type="tel"
+                  dir="ltr"
+                  className="mb-6"
+                />
+                <LanguageSwitch />
               </div>
-              <LanguageSwitch />
-            </div>
-          </NextIntlClientProvider>
-          <NextIntlClientProvider locale="ar" messages={ar}>
-            <div dir="rtl" lang="ar" className="rounded-lg border border-line p-6">
-              <p className="m-0 mb-4 text-xs font-semibold text-ink-2 uppercase">{t("panelAr")}</p>
-              <div className="mb-6 w-48">
-                <InspirationTile image="calm.webp" label={ar.shop.facetCalm} alt={ar.shop.facetCalmAlt} />
-              </div>
-              <LanguageSwitch />
-            </div>
-          </NextIntlClientProvider>
+            </NextIntlClientProvider>
+          ))}
         </div>
       </section>
-    </main>
+    </div>
   );
 }

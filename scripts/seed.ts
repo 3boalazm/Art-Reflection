@@ -1,34 +1,77 @@
-import { getPayload } from "payload";
+import { getPayload, type Payload } from "payload";
 
 import config from "@payload-config";
+import { seedCatalog } from "@/lib/catalog/seed/service";
 import { serverEnv } from "@/lib/env";
 
 /**
- * Idempotent dev seed (F-04, 06 §16). Running this twice must leave the
- * database unchanged: the only thing it writes is upserted by email, never
- * blindly inserted.
+ * Idempotent development seed (F-04, 06 §16). Running it twice leaves the
+ * database unchanged: every row is matched by a natural key (email, code,
+ * slug) and written only when it is missing or differs.
  *
- * Deliberately NOT seeded yet — none of these collections exist:
- * - 06 §16 taxonomy (moods, rooms, styles, color families) — CAT-01.
- * - Sample catalog (artworks, frame profiles, sizes) — CAT-01/CAT-02.
- * - Price matrix and wall-bundle discount rules — PRC-02/PRC-07.
- * - Shipping zones — PRC-07.
- * Each lands with its own story; faking them now would be the placeholder
- * business collections CLAUDE.md warns against building ahead of need.
+ *   pnpm db:seed                               owner account + preview catalog
+ *   pnpm tsx scripts/seed.ts --catalog-only    preview catalog only (CI has no SEED_OWNER_PASSWORD)
+ *
+ * What it loads is the PREVIEW catalog: sample works and placeholder prices
+ * and delivery fees (`src/lib/catalog/seed-catalog.ts`,
+ * `src/lib/pricing/seed-reference.ts`, `src/lib/shipping/seed-zones.ts`).
+ * That must never reach production, so the script refuses to run there,
+ * before it opens a database connection.
+ *
+ * It logs counts only, never row contents.
  */
 
 const OWNER_EMAIL = "owner@art-reflection.local";
+const CATALOG_ONLY = process.argv.includes("--catalog-only");
 
-async function main() {
+const normalizeHost = (host: string): string =>
+  host
+    .trim()
+    .toLowerCase()
+    .replace(/-pooler(?=\.)/, "");
+
+function hostOf(connectionString: string): string | null {
+  try {
+    return normalizeHost(new URL(connectionString).hostname);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Why this run must not happen, or null when it may. Three independent
+ * signals, any one of which is enough: the deploy target, the declared
+ * database, and the actual endpoint (the same host comparison
+ * `scripts/vercel-build.mjs` and `src/lib/env.ts` make), because a local
+ * `.env` can point at production without declaring it.
+ */
+function productionRefusal(): string | null {
+  // `VERCEL_ENV` is set by the platform and is not part of `serverEnv`'s schema; env.ts reads it the same way.
+  if (process.env.VERCEL_ENV === "production") {
+    return "VERCEL_ENV is production";
+  }
+  if (serverEnv.DATABASE_ENVIRONMENT === "production") {
+    return "DATABASE_ENVIRONMENT is production";
+  }
+  const productionHost = serverEnv.NEON_PRODUCTION_HOST ? normalizeHost(serverEnv.NEON_PRODUCTION_HOST) : null;
+  if (
+    productionHost &&
+    (hostOf(serverEnv.DATABASE_URL) === productionHost || hostOf(serverEnv.DATABASE_URL_UNPOOLED) === productionHost)
+  ) {
+    return "the database URL points at NEON_PRODUCTION_HOST";
+  }
+  return null;
+}
+
+async function seedOwner(payload: Payload): Promise<void> {
   const password = serverEnv.SEED_OWNER_PASSWORD;
   if (!password) {
     throw new Error(
       "db:seed: SEED_OWNER_PASSWORD is not set. Set it (e.g. in .env.local) to seed the " +
-        "local-dev owner account — the password is never hardcoded.",
+        "local-dev owner account — the password is never hardcoded. " +
+        "To load only the preview catalog, pass --catalog-only.",
     );
   }
-
-  const payload = await getPayload({ config });
 
   const existing = await payload.find({
     collection: "staff",
@@ -51,15 +94,47 @@ async function main() {
     });
     console.log(`db:seed: created local-dev owner account (${OWNER_EMAIL}).`);
   }
-
-  console.log(
-    "db:seed: deferred — not seeded yet: 06 §16 taxonomy (moods/rooms/styles/color " +
-      "families), the sample catalog, the price matrix and wall-bundle rules, and " +
-      "shipping zones. They land with CAT-01, PRC-02 and PRC-07, once those " +
-      "collections exist.",
-  );
-
-  await payload.destroy();
 }
 
-main();
+async function main(): Promise<void> {
+  const refusal = productionRefusal();
+  if (refusal) {
+    throw new Error(
+      `db:seed: refusing to run because ${refusal}. This script loads the preview catalog ` +
+        "(sample works, placeholder prices and delivery fees), which must never be written to production.",
+    );
+  }
+
+  const payload = await getPayload({ config });
+  try {
+    if (!CATALOG_ONLY) {
+      await seedOwner(payload);
+    }
+
+    const report = await seedCatalog(payload);
+    const { storeSettings, ...collections } = report;
+    for (const [collection, counts] of Object.entries(collections)) {
+      console.log(
+        `db:seed: ${collection}: ${counts.created} created, ${counts.updated} updated, ${counts.unchanged} unchanged.`,
+      );
+    }
+    console.log(
+      storeSettings === "set"
+        ? "db:seed: store-settings: mode set to preview."
+        : "db:seed: store-settings: already saved, left as it is.",
+    );
+  } finally {
+    await payload.destroy();
+  }
+}
+
+main().then(
+  () => {
+    process.exit(0);
+  },
+  (error: unknown) => {
+    // The message only: these errors are written here or by Payload, and neither includes a connection string.
+    console.error(error instanceof Error ? error.message : "db:seed: failed.");
+    process.exit(1);
+  },
+);

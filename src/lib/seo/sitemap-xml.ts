@@ -35,34 +35,44 @@ export function buildSitemapIndex(siteUrl: string, locales: readonly string[]): 
 }
 
 /**
- * One locale's sitemap document. Only the home page exists today, so it
- * lists just that URL (with en/ar/x-default alternates); catalog entries
- * join here as collections land — canonical, indexable 200 URLs only.
+ * One locale's sitemap document: every canonical, indexable 200 URL the
+ * storefront has, each with en/ar/x-default alternates. `paths` are
+ * locale-less ("" is the home page, "/shop" the listing, "/art/nile-at-dusk"
+ * a work). Filtered listings, the cart, checkout and order pages never
+ * belong here.
  *
- * No `<lastmod>` yet: the home page has no real modified date, and stamping
- * "now" on every request would tell crawlers the page changed on every
- * visit. Add lastmod when entries carry a real updated-at (artworks will).
+ * No `<lastmod>`: nothing carries a real modified date yet, and stamping
+ * "now" on every request would tell crawlers every page changed on every
+ * visit. Add it when entries carry a real updated-at.
  */
 export function buildLocaleSitemap(
   siteUrl: string,
   locale: string,
   locales: readonly string[],
   defaultLocale: string,
+  paths: readonly string[] = [""],
 ): string {
-  const alternates = [
-    ...locales.map(
-      (alternate) =>
-        `<xhtml:link rel="alternate" hreflang="${alternate}" href="${escapeXml(siteUrl)}/${alternate}" />`,
-    ),
-    `<xhtml:link rel="alternate" hreflang="x-default" href="${escapeXml(siteUrl)}/${defaultLocale}" />`,
-  ].join("");
+  const site = escapeXml(siteUrl);
+  const entry = (path: string) => {
+    const safe = path.split("/").map((part) => escapeXml(encodeURIComponent(decodeURIComponent(part)))).join("/");
+    const alternates = [
+      ...locales.map((alternate) => `<xhtml:link rel="alternate" hreflang="${alternate}" href="${site}/${alternate}${safe}" />`),
+      `<xhtml:link rel="alternate" hreflang="x-default" href="${site}/${defaultLocale}${safe}" />`,
+    ].join("");
+    return `<url>
+<loc>${site}/${locale}${safe}</loc>
+${alternates}
+</url>
+`;
+  };
 
   return (
-    `<?xml version="1.0" encoding="UTF-8"?>\n` +
-    `<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n` +
-    `<url>\n` +
-    `<loc>${escapeXml(siteUrl)}/${locale}</loc>\n` +
-    `${alternates}\n` +
-    `</url>\n</urlset>\n`
+    `<?xml version="1.0" encoding="UTF-8"?>
+` +
+    `<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
+` +
+    paths.map(entry).join("") +
+    `</urlset>
+`
   );
 }
