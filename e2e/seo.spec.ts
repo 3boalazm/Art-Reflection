@@ -72,3 +72,18 @@ test("the Arabic home carries Arabic metadata with hreflang alternates", async (
   const enAlternate = page.locator('link[rel="alternate"][hreflang="en"]');
   await expect(enAlternate).toHaveCount(1);
 });
+
+test("each language shares its own logo card, and both cards exist", async ({ page, request }) => {
+  const cards: Record<string, string> = {};
+  for (const locale of ["en", "ar"]) {
+    await page.goto(`/${locale}`);
+    const url = await page.locator('meta[property="og:image"]').first().getAttribute("content");
+    expect(url, locale).toBeTruthy();
+    cards[locale] = new URL(url!).pathname;
+    const response = await request.get(cards[locale]!);
+    expect(response.status(), cards[locale]).toBe(200);
+    expect(response.headers()["content-type"], cards[locale]).toContain("image/jpeg");
+  }
+  expect(cards.en).toBe("/images/og/default.jpg");
+  expect(cards.ar).toBe("/images/og/default-ar.jpg");
+});

@@ -1,4 +1,4 @@
-import { DEFAULT_OG_IMAGE_HEIGHT, DEFAULT_OG_IMAGE_PATH, DEFAULT_OG_IMAGE_WIDTH, SITE_NAME } from "./site-url";
+import { DEFAULT_OG_IMAGE_HEIGHT, DEFAULT_OG_IMAGE_WIDTH, SITE_NAME, defaultOgImagePath } from "./site-url";
 
 /**
  * Per-page metadata (02 §5): its own title and description, a canonical for
@@ -17,7 +17,7 @@ export function pageMetadata(input: {
 }) {
   const url = `/${input.locale}${input.path}`;
   const image = input.image ?? {
-    url: DEFAULT_OG_IMAGE_PATH,
+    url: defaultOgImagePath(input.locale),
     width: DEFAULT_OG_IMAGE_WIDTH,
     height: DEFAULT_OG_IMAGE_HEIGHT,
     alt: input.title,

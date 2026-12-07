@@ -1,9 +1,9 @@
 import { Suspense } from "react";
 import { getLocale, getTranslations } from "next-intl/server";
 
+import { LogoLockup } from "@/components/brand/Logo";
 import { Link } from "@/i18n/navigation";
 import type { StoreMode } from "@/lib/catalog/types";
-import { cn } from "@/lib/ui/cn";
 
 import { CartLink } from "./CartLink";
 import { HeaderNav, type NavItem } from "./HeaderNav";
@@ -28,7 +28,6 @@ async function PreviewBar() {
 export async function SiteHeader({ mode }: { mode: StoreMode }) {
   const locale = await getLocale();
   const t = await getTranslations("nav");
-  const isArabic = locale === "ar";
 
   const items: NavItem[] = [
     { href: "/shop", label: t("shop") },
@@ -45,13 +44,9 @@ export async function SiteHeader({ mode }: { mode: StoreMode }) {
           <Link
             href="/"
             aria-label={t("home")}
-            className={cn(
-              "whitespace-nowrap text-[1.375rem] leading-none",
-              isArabic ? "font-arabic font-bold" : "font-display font-semibold italic",
-            )}
+            className="inline-flex min-h-11 items-center text-ink"
           >
-            <span className="text-accent">{t("brandMark")}</span>
-            <span>{t("brandRest")}</span>
+            <LogoLockup script={locale === "ar" ? "arabic" : "latin"} markHeight={30} wordmarkHeight={16} compact />
           </Link>
 
           <HeaderNav items={items} label={t("primary")} className="hidden lg:block" />
@@ -59,7 +54,7 @@ export async function SiteHeader({ mode }: { mode: StoreMode }) {
           <div className="flex items-center gap-3 sm:gap-5">
             {/* useSearchParams needs a Suspense boundary to keep the rest of the header static. */}
             <Suspense fallback={null}>
-              <LanguageSwitch className="hidden lg:inline-flex" />
+              <LanguageSwitch className="max-lg:hidden" />
             </Suspense>
             <CartLink />
             <Suspense fallback={null}>
