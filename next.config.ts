@@ -91,6 +91,15 @@ const nextConfig: NextConfig = {
       source: "/:locale(en|ar)/:path*",
       headers: [{ key: "Content-Security-Policy", value: FRONTEND_CSP }],
     },
+    {
+      // The shop listing is the same for every visitor (no cookies, no cart),
+      // but it renders dynamically because it reads searchParams, so every
+      // request ran the function. Let Vercel's CDN keep each URL for an hour
+      // and serve a stale copy for a day while it refreshes. Vercel's own
+      // header, so Next's per-response Cache-Control does not override it.
+      source: "/:locale(en|ar)/shop",
+      headers: [{ key: "Vercel-CDN-Cache-Control", value: "max-age=3600, stale-while-revalidate=86400" }],
+    },
   ],
 };
 

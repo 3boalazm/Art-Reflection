@@ -33,6 +33,10 @@ export default function robots(): MetadataRoute.Robots {
           ...routing.locales.flatMap((locale) =>
             PRIVATE_SEGMENTS.map((segment) => `/${locale}/${segment}`),
           ),
+          // Filtered, sorted and paged shop URLs are endless combinations of
+          // one page (already noindex + canonical to the plain listing), so
+          // crawlers skip them and fetch only the plain /shop.
+          ...routing.locales.map((locale) => `/${locale}/shop?`),
         ],
       },
     ],
